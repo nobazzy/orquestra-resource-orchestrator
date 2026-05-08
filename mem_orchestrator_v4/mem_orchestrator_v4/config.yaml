@@ -1,0 +1,34 @@
+system:
+  gpu_vram_gb: 8
+  ram_gb: 16
+  nvme_enabled: false
+
+targets:
+  vram_percent_max: 90
+  vram_percent_low: 70
+  ram_percent_max: 80
+  ram_percent_critical: 90
+  gpu_util_min: 60
+  gpu_util_max: 95
+
+orchestrator:
+  loop_interval_seconds: 30
+  history_depth: 5
+  llm_provider: "openai"      # openai | claude | groq | ollama
+
+llm:
+  model: "gpt-4o-mini"
+  max_tokens: 1000
+  temperature: 0.1
+
+training:
+  framework: "deepspeed"
+  initial_batch_size: 4
+  initial_grad_accum: 2
+  precision: "bf16"           # fp16 | bf16
+  offload_device: "cpu"       # cpu | nvme | disable
+
+logging:
+  level: "INFO"
+  log_file: "logs/orchestrator.log"
+  history_file: "logs/decision_history.json"

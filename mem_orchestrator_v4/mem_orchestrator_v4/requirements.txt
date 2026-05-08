@@ -1,0 +1,23 @@
+# MEM ORCHESTRATOR v3.0 — dependências
+# pip install -r requirements.txt
+
+# Core
+psutil>=5.9.0
+PyYAML>=6.0
+pynvml>=11.5.0          # GPU metrics (requer driver NVIDIA)
+
+# WebSocket server
+websockets>=12.0
+
+# LLM providers — instale apenas o que for usar
+openai>=1.0.0            # provider: openai (padrão)
+# anthropic>=0.25.0      # provider: claude  (descomente ao migrar)
+# groq>=0.5.0            # provider: groq
+
+# Observabilidade (opcional mas recomendado)
+# prometheus-client>=0.19.0  # para scraper HTTP de métricas
+# grafana não precisa de pip — use docker
+
+# Integração com trainer (produção)
+# deepspeed>=0.13.0      # descomente ao rodar com GPU real
+# torch>=2.0.0

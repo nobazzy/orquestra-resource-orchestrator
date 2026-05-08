@@ -1,0 +1,66 @@
+{
+  "metadata": {
+    "session_id": "session_1778201927",
+    "start_time": 1778201927.7022083,
+    "end_time": 1778201927.7022529,
+    "total_cycles": 2,
+    "total_actions": 0,
+    "workloads": [
+      "scientific"
+    ],
+    "orchestrator_version": "v3.0",
+    "hardware": {}
+  },
+  "events": [
+    {
+      "event_type": "state",
+      "timestamp": 1778201927.702242,
+      "data": {
+        "vram_percent": 65,
+        "gpu_util": 72,
+        "ram_percent": 50,
+        "workload": {
+          "name": "scientific"
+        }
+      },
+      "cycle": 1,
+      "latency_us": 0
+    },
+    {
+      "event_type": "decision",
+      "timestamp": 1778201927.702246,
+      "data": {
+        "strategy": "test",
+        "risk_level": "low",
+        "actions": []
+      },
+      "cycle": 1,
+      "latency_us": 0
+    },
+    {
+      "event_type": "state",
+      "timestamp": 1778201927.7022498,
+      "data": {
+        "vram_percent": 92,
+        "gpu_util": 58,
+        "ram_percent": 62,
+        "workload": {
+          "name": "scientific"
+        }
+      },
+      "cycle": 2,
+      "latency_us": 0
+    },
+    {
+      "event_type": "decision",
+      "timestamp": 1778201927.7022512,
+      "data": {
+        "strategy": "test",
+        "risk_level": "low",
+        "actions": []
+      },
+      "cycle": 2,
+      "latency_us": 0
+    }
+  ]
+}

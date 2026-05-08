@@ -1,0 +1,255 @@
+2026-05-08 00:06:05,214  WARNING   monitor.gpu_monitor  pynvml não disponível (No module named 'pynvml'). Usando modo simulado.
+2026-05-08 00:06:05,215  INFO      monitor.ram_monitor  RAM detectada: 3.9 GB (usando override: 16 GB)
+2026-05-08 00:06:05,215  INFO      monitor.state_collector  StateCollector inicializado.
+2026-05-08 00:06:05,216  INFO      monitor.state_collector  StateCollector encerrado.
+2026-05-08 00:06:05,221  INFO      history.decision_log  [iter 1] Decisão registrada: 1 ações | risk=low | apply=True
+2026-05-08 00:06:05,221  INFO      history.decision_log  [iter 1] Resultado atualizado: neutral
+2026-05-08 00:06:05,226  INFO      executor.parameter_store  Estado de parâmetros inicializado a partir do config.
+2026-05-08 00:06:05,226  INFO      executor.parameter_store  Parâmetro atualizado: batch_size  4 → 5  (change=increase, value=1)
+2026-05-08 00:06:05,226  INFO      executor.parameter_store  Rollback executado. Estado restaurado: {'batch_size': 4, 'gradient_accumulation_steps': 2, 'precision': 'bf16', 'offload_device': 'cpu', 'prefetch_size': 4, 'cache_size': 64, 'scheduling_strategy': 'cosine', 'last_modified': 1778198765.2260706, 'iteration_origin': 0}
+2026-05-08 00:06:05,229  INFO      executor.safety_guard  SafetyGuard: todas as ações aprovadas.
+2026-05-08 00:06:05,231  INFO      brain.decision_parser  Decisão parseada: strategy='ok' | risk=low | impact=balanced | apply=False | actions=[]
+2026-05-08 00:06:05,236  INFO      executor.parameter_store  Estado de parâmetros inicializado a partir do config.
+2026-05-08 00:06:05,236  INFO      executor.applier  Applier em modo DRY-RUN — nenhuma mudança real será feita.
+2026-05-08 00:06:05,236  INFO      executor.safety_guard  SafetyGuard: todas as ações aprovadas.
+2026-05-08 00:06:05,236  INFO      executor.applier  [DRY-RUN] increase batch_size → 1 (conf=0.85)
+2026-05-08 00:06:05,236  INFO      executor.parameter_store  Parâmetro atualizado: batch_size  4 → 5  (change=increase, value=1)
+2026-05-08 00:06:05,237  INFO      executor.applier  Apply concluído: [DRY-RUN] aplicadas=1  ignoradas=0  erros=0  tempo=0.5ms
+2026-05-08 00:06:07,384  INFO      loop  Inicializando OrchestratorLoop (dry_run=True)
+2026-05-08 00:06:07,386  WARNING   monitor.gpu_monitor  pynvml não disponível (No module named 'pynvml'). Usando modo simulado.
+2026-05-08 00:06:07,387  INFO      monitor.ram_monitor  RAM detectada: 3.9 GB (usando override: 16 GB)
+2026-05-08 00:06:07,387  INFO      monitor.state_collector  StateCollector inicializado.
+2026-05-08 00:06:07,389  INFO      executor.parameter_store  Estado de parâmetros inicializado a partir do config.
+2026-05-08 00:06:07,389  INFO      executor.applier  Applier em modo DRY-RUN — nenhuma mudança real será feita.
+2026-05-08 00:06:07,391  INFO      brain.llm_client  LLM client: provider=openai  model=gpt-4o-mini
+2026-05-08 00:06:07,392  WARNING   loop  LLM client não inicializado: openai não instalado. Execute: pip install openai. Use run_simulated() para testar.
+2026-05-08 00:06:07,392  INFO      loop  Todos os componentes inicializados.
+2026-05-08 00:06:07,392  INFO      loop  Modo SIMULATED: 6 estados
+2026-05-08 00:06:07,392  INFO      loop  
+──────────────────────────────────────────────────
+2026-05-08 00:06:07,392  INFO      loop  Iteração simulada 1/6
+2026-05-08 00:06:07,392  INFO      brain.decision_parser  Decisão parseada: strategy='sistema em equilíbrio — nenhuma ação necessária' | risk=low | impact=stability | apply=False | actions=[]
+2026-05-08 00:06:07,393  INFO      history.decision_log  [iter 1] Decisão registrada: 0 ações | risk=low | apply=False
+2026-05-08 00:06:07,393  INFO      executor.applier  Decisão marcada como should_apply=False — nada a aplicar.
+2026-05-08 00:06:07,393  INFO      history.decision_log  [iter 1] Resultado atualizado: neutral
+2026-05-08 00:06:07,393  INFO      loop  Apply: [DRY-RUN] aplicadas=0  ignoradas=1  erros=0  tempo=0.1ms
+2026-05-08 00:06:07,394  INFO      loop  
+──────────────────────────────────────────────────
+2026-05-08 00:06:07,394  INFO      loop  Iteração simulada 2/6
+2026-05-08 00:06:07,394  INFO      brain.decision_parser  Decisão parseada: strategy='aumentar carga — GPU e VRAM subutilizados' | risk=low | impact=balanced | apply=True | actions=[increase batch_size=1.0]
+2026-05-08 00:06:07,394  INFO      history.decision_log  [iter 2] Decisão registrada: 1 ações | risk=low | apply=True
+2026-05-08 00:06:07,394  INFO      executor.safety_guard  SafetyGuard: todas as ações aprovadas.
+2026-05-08 00:06:07,395  INFO      executor.applier  [DRY-RUN] increase batch_size → 1.0 (conf=0.75)
+2026-05-08 00:06:07,395  INFO      executor.parameter_store  Parâmetro atualizado: batch_size  4 → 5  (change=increase, value=1.0)
+2026-05-08 00:06:07,395  INFO      executor.applier  Apply concluído: [DRY-RUN] aplicadas=1  ignoradas=0  erros=0  tempo=0.4ms
+2026-05-08 00:06:07,395  INFO      history.decision_log  [iter 2] Resultado atualizado: neutral
+2026-05-08 00:06:07,395  INFO      loop  Apply: [DRY-RUN] aplicadas=1  ignoradas=0  erros=0  tempo=0.4ms
+2026-05-08 00:06:07,396  INFO      loop  
+──────────────────────────────────────────────────
+2026-05-08 00:06:07,396  INFO      loop  Iteração simulada 3/6
+2026-05-08 00:06:07,396  INFO      brain.decision_parser  Decisão parseada: strategy='reduzir pressão de VRAM mantendo eficiência via grad accumulation' | risk=low | impact=balanced | apply=True | actions=[decrease batch_size=1.0, increase gradient_accumulation_steps=1.0]
+2026-05-08 00:06:07,396  INFO      history.decision_log  [iter 3] Decisão registrada: 2 ações | risk=low | apply=True
+2026-05-08 00:06:07,397  INFO      executor.safety_guard  SafetyGuard: todas as ações aprovadas.
+2026-05-08 00:06:07,397  INFO      executor.applier  [DRY-RUN] decrease batch_size → 1.0 (conf=0.92)
+2026-05-08 00:06:07,397  INFO      executor.parameter_store  Parâmetro atualizado: batch_size  5 → 4  (change=decrease, value=1.0)
+2026-05-08 00:06:07,397  INFO      executor.applier  [DRY-RUN] increase gradient_accumulation_steps → 1.0 (conf=0.80)
+2026-05-08 00:06:07,398  INFO      executor.parameter_store  Parâmetro atualizado: gradient_accumulation_steps  2 → 3  (change=increase, value=1.0)
+2026-05-08 00:06:07,398  INFO      executor.applier  Apply concluído: [DRY-RUN] aplicadas=2  ignoradas=0  erros=0  tempo=1.2ms
+2026-05-08 00:06:07,398  INFO      history.decision_log  [iter 3] Resultado atualizado: neutral
+2026-05-08 00:06:07,398  INFO      loop  Apply: [DRY-RUN] aplicadas=2  ignoradas=0  erros=0  tempo=1.2ms
+2026-05-08 00:06:07,399  INFO      loop  
+──────────────────────────────────────────────────
+2026-05-08 00:06:07,399  INFO      loop  Iteração simulada 4/6
+2026-05-08 00:06:07,399  INFO      brain.decision_parser  Decisão parseada: strategy='sistema em equilíbrio — nenhuma ação necessária' | risk=low | impact=stability | apply=False | actions=[]
+2026-05-08 00:06:07,399  INFO      history.decision_log  [iter 4] Decisão registrada: 0 ações | risk=low | apply=False
+2026-05-08 00:06:07,399  INFO      executor.applier  Decisão marcada como should_apply=False — nada a aplicar.
+2026-05-08 00:06:07,400  INFO      history.decision_log  [iter 4] Resultado atualizado: neutral
+2026-05-08 00:06:07,400  INFO      loop  Apply: [DRY-RUN] aplicadas=0  ignoradas=1  erros=0  tempo=0.0ms
+2026-05-08 00:06:07,400  INFO      loop  
+──────────────────────────────────────────────────
+2026-05-08 00:06:07,400  INFO      loop  Iteração simulada 5/6
+2026-05-08 00:06:07,400  WARNING   brain.decision_parser  Action[0] parâmetro desconhecido: 'offload_device' — aceito mesmo assim
+2026-05-08 00:06:07,401  WARNING   brain.decision_parser  Action 0 ignorada: Action[0] value inválido: 'disable'
+2026-05-08 00:06:07,401  INFO      brain.decision_parser  Decisão parseada: strategy='reduzir offload para liberar RAM' | risk=medium | impact=balanced | apply=True | actions=[]
+2026-05-08 00:06:07,401  INFO      history.decision_log  [iter 5] Decisão registrada: 0 ações | risk=medium | apply=True
+2026-05-08 00:06:07,401  INFO      executor.applier  Decisão sem ações — sistema em equilíbrio.
+2026-05-08 00:06:07,402  INFO      history.decision_log  [iter 5] Resultado atualizado: neutral
+2026-05-08 00:06:07,402  INFO      loop  Apply: [DRY-RUN] aplicadas=0  ignoradas=0  erros=0  tempo=0.1ms
+2026-05-08 00:06:07,402  INFO      loop  
+──────────────────────────────────────────────────
+2026-05-08 00:06:07,402  INFO      loop  Iteração simulada 6/6
+2026-05-08 00:06:07,402  INFO      brain.decision_parser  Decisão parseada: strategy='sistema em equilíbrio — nenhuma ação necessária' | risk=low | impact=stability | apply=False | actions=[]
+2026-05-08 00:06:07,403  INFO      history.decision_log  [iter 6] Decisão registrada: 0 ações | risk=low | apply=False
+2026-05-08 00:06:07,403  INFO      executor.applier  Decisão marcada como should_apply=False — nada a aplicar.
+2026-05-08 00:06:07,404  INFO      history.decision_log  [iter 6] Resultado atualizado: neutral
+2026-05-08 00:06:07,404  INFO      loop  Apply: [DRY-RUN] aplicadas=0  ignoradas=1  erros=0  tempo=0.0ms
+2026-05-08 00:06:07,404  INFO      loop  
+Simulação concluída. iter=0  aplicadas=3  ignoradas=3  erros=0  llm_calls=0  llm_errors=0  latência_média=0ms
+2026-05-08 00:06:18,150  INFO      loop  Inicializando OrchestratorLoop (dry_run=True)
+2026-05-08 00:06:18,152  WARNING   monitor.gpu_monitor  pynvml não disponível (No module named 'pynvml'). Usando modo simulado.
+2026-05-08 00:06:18,152  INFO      monitor.ram_monitor  RAM detectada: 3.9 GB (usando override: 16 GB)
+2026-05-08 00:06:18,152  INFO      monitor.state_collector  StateCollector inicializado.
+2026-05-08 00:06:18,152  INFO      history.decision_log  Histórico carregado: 5 registros (iter máx: 6)
+2026-05-08 00:06:18,154  INFO      executor.parameter_store  Estado de parâmetros restaurado do disco.
+2026-05-08 00:06:18,155  INFO      executor.applier  Applier em modo DRY-RUN — nenhuma mudança real será feita.
+2026-05-08 00:06:18,156  INFO      brain.llm_client  LLM client: provider=openai  model=gpt-4o-mini
+2026-05-08 00:06:18,156  WARNING   loop  LLM client não inicializado: openai não instalado. Execute: pip install openai. Use run_simulated() para testar.
+2026-05-08 00:06:18,156  INFO      loop  Todos os componentes inicializados.
+2026-05-08 00:06:18,157  INFO      loop  Modo SIMULATED: 6 estados
+2026-05-08 00:06:18,157  INFO      loop  
+──────────────────────────────────────────────────
+2026-05-08 00:06:18,157  INFO      loop  Iteração simulada 1/6
+2026-05-08 00:06:18,157  INFO      brain.decision_parser  Decisão parseada: strategy='sistema em equilíbrio — nenhuma ação necessária' | risk=low | impact=stability | apply=False | actions=[]
+2026-05-08 00:06:18,157  INFO      history.decision_log  [iter 7] Decisão registrada: 0 ações | risk=low | apply=False
+2026-05-08 00:06:18,157  INFO      executor.applier  Decisão marcada como should_apply=False — nada a aplicar.
+2026-05-08 00:06:18,158  INFO      history.decision_log  [iter 7] Resultado atualizado: neutral
+2026-05-08 00:06:18,158  INFO      loop  Apply: [DRY-RUN] aplicadas=0  ignoradas=1  erros=0  tempo=0.0ms
+2026-05-08 00:06:18,158  INFO      loop  
+──────────────────────────────────────────────────
+2026-05-08 00:06:18,158  INFO      loop  Iteração simulada 2/6
+2026-05-08 00:06:18,158  INFO      brain.decision_parser  Decisão parseada: strategy='aumentar carga — GPU e VRAM subutilizados' | risk=low | impact=balanced | apply=True | actions=[increase batch_size=1.0]
+2026-05-08 00:06:18,159  INFO      history.decision_log  [iter 8] Decisão registrada: 1 ações | risk=low | apply=True
+2026-05-08 00:06:18,159  INFO      executor.safety_guard  SafetyGuard: todas as ações aprovadas.
+2026-05-08 00:06:18,159  INFO      executor.applier  [DRY-RUN] increase batch_size → 1.0 (conf=0.75)
+2026-05-08 00:06:18,159  INFO      executor.parameter_store  Parâmetro atualizado: batch_size  4 → 5  (change=increase, value=1.0)
+2026-05-08 00:06:18,159  INFO      executor.applier  Apply concluído: [DRY-RUN] aplicadas=1  ignoradas=0  erros=0  tempo=0.3ms
+2026-05-08 00:06:18,160  INFO      history.decision_log  [iter 8] Resultado atualizado: neutral
+2026-05-08 00:06:18,160  INFO      loop  Apply: [DRY-RUN] aplicadas=1  ignoradas=0  erros=0  tempo=0.3ms
+2026-05-08 00:06:18,160  INFO      loop  
+──────────────────────────────────────────────────
+2026-05-08 00:06:18,160  INFO      loop  Iteração simulada 3/6
+2026-05-08 00:06:18,160  INFO      brain.decision_parser  Decisão parseada: strategy='reduzir pressão de VRAM mantendo eficiência via grad accumulation' | risk=low | impact=balanced | apply=True | actions=[decrease batch_size=1.0, increase gradient_accumulation_steps=1.0]
+2026-05-08 00:06:18,161  INFO      history.decision_log  [iter 9] Decisão registrada: 2 ações | risk=low | apply=True
+2026-05-08 00:06:18,161  INFO      executor.safety_guard  SafetyGuard: todas as ações aprovadas.
+2026-05-08 00:06:18,161  INFO      executor.applier  [DRY-RUN] decrease batch_size → 1.0 (conf=0.92)
+2026-05-08 00:06:18,161  INFO      executor.parameter_store  Parâmetro atualizado: batch_size  5 → 4  (change=decrease, value=1.0)
+2026-05-08 00:06:18,161  INFO      executor.applier  [DRY-RUN] increase gradient_accumulation_steps → 1.0 (conf=0.80)
+2026-05-08 00:06:18,161  INFO      executor.parameter_store  Parâmetro atualizado: gradient_accumulation_steps  3 → 4  (change=increase, value=1.0)
+2026-05-08 00:06:18,161  INFO      executor.applier  Apply concluído: [DRY-RUN] aplicadas=2  ignoradas=0  erros=0  tempo=0.5ms
+2026-05-08 00:06:18,162  INFO      history.decision_log  [iter 9] Resultado atualizado: neutral
+2026-05-08 00:06:18,162  INFO      loop  Apply: [DRY-RUN] aplicadas=2  ignoradas=0  erros=0  tempo=0.5ms
+2026-05-08 00:06:18,162  INFO      loop  
+──────────────────────────────────────────────────
+2026-05-08 00:06:18,162  INFO      loop  Iteração simulada 4/6
+2026-05-08 00:06:18,162  INFO      brain.decision_parser  Decisão parseada: strategy='sistema em equilíbrio — nenhuma ação necessária' | risk=low | impact=stability | apply=False | actions=[]
+2026-05-08 00:06:18,163  INFO      history.decision_log  [iter 10] Decisão registrada: 0 ações | risk=low | apply=False
+2026-05-08 00:06:18,163  INFO      executor.applier  Decisão marcada como should_apply=False — nada a aplicar.
+2026-05-08 00:06:18,163  INFO      history.decision_log  [iter 10] Resultado atualizado: neutral
+2026-05-08 00:06:18,163  INFO      loop  Apply: [DRY-RUN] aplicadas=0  ignoradas=1  erros=0  tempo=0.0ms
+2026-05-08 00:06:18,164  INFO      loop  
+──────────────────────────────────────────────────
+2026-05-08 00:06:18,164  INFO      loop  Iteração simulada 5/6
+2026-05-08 00:06:18,164  WARNING   brain.decision_parser  Action[0] parâmetro desconhecido: 'offload_device' — aceito mesmo assim
+2026-05-08 00:06:18,164  INFO      brain.decision_parser  Decisão parseada: strategy='reduzir offload para liberar RAM' | risk=medium | impact=balanced | apply=True | actions=[set offload_device=disable]
+2026-05-08 00:06:18,164  INFO      history.decision_log  [iter 11] Decisão registrada: 1 ações | risk=medium | apply=True
+2026-05-08 00:06:18,164  INFO      executor.safety_guard  SafetyGuard: todas as ações aprovadas.
+2026-05-08 00:06:18,164  INFO      executor.applier  [DRY-RUN] set offload_device → disable (conf=0.70)
+2026-05-08 00:06:18,165  INFO      executor.parameter_store  Parâmetro atualizado: offload_device  cpu → disable  (change=set, value=disable)
+2026-05-08 00:06:18,165  INFO      executor.applier  Apply concluído: [DRY-RUN] aplicadas=1  ignoradas=0  erros=0  tempo=0.3ms
+2026-05-08 00:06:18,166  INFO      history.decision_log  [iter 11] Resultado atualizado: neutral
+2026-05-08 00:06:18,166  INFO      loop  Apply: [DRY-RUN] aplicadas=1  ignoradas=0  erros=0  tempo=0.3ms
+2026-05-08 00:06:18,167  INFO      loop  
+──────────────────────────────────────────────────
+2026-05-08 00:06:18,167  INFO      loop  Iteração simulada 6/6
+2026-05-08 00:06:18,167  INFO      brain.decision_parser  Decisão parseada: strategy='sistema em equilíbrio — nenhuma ação necessária' | risk=low | impact=stability | apply=False | actions=[]
+2026-05-08 00:06:18,167  INFO      history.decision_log  [iter 12] Decisão registrada: 0 ações | risk=low | apply=False
+2026-05-08 00:06:18,167  INFO      executor.applier  Decisão marcada como should_apply=False — nada a aplicar.
+2026-05-08 00:06:18,168  INFO      history.decision_log  [iter 12] Resultado atualizado: neutral
+2026-05-08 00:06:18,168  INFO      loop  Apply: [DRY-RUN] aplicadas=0  ignoradas=1  erros=0  tempo=0.0ms
+2026-05-08 00:06:18,168  INFO      loop  
+Simulação concluída. iter=0  aplicadas=4  ignoradas=3  erros=0  llm_calls=0  llm_errors=0  latência_média=0ms
+2026-05-08 00:30:50,349  INFO      monitor.workload_detector  Workload detectado: unknown → mining (confiança=0.95, detecção #1)
+2026-05-08 00:30:50,353  INFO      history.feedback_tracker  [feedback] Decisão 1: improved (score=+0.410, ciclos=1)
+2026-05-08 00:30:50,371  WARNING   monitor.gpu_monitor  pynvml não disponível (No module named 'pynvml'). Usando modo simulado.
+2026-05-08 00:30:50,372  INFO      monitor.ram_monitor  RAM detectada: 3.9 GB (usando override: 16 GB)
+2026-05-08 00:30:50,372  INFO      monitor.state_collector  StateCollector inicializado.
+2026-05-08 00:30:50,373  INFO      monitor.state_collector  StateCollector encerrado.
+2026-05-08 00:30:50,376  INFO      history.decision_log  [iter 1] Decisão registrada: 1 ações | risk=low | apply=True
+2026-05-08 00:30:50,377  INFO      history.decision_log  [iter 1] Resultado atualizado: neutral
+2026-05-08 00:30:50,380  INFO      executor.parameter_store  Estado de parâmetros inicializado a partir do config.
+2026-05-08 00:30:50,381  INFO      executor.parameter_store  Parâmetro atualizado: batch_size  4 → 5  (change=increase, value=1)
+2026-05-08 00:30:50,381  INFO      executor.parameter_store  Rollback executado. Estado restaurado: {'batch_size': 4, 'gradient_accumulation_steps': 2, 'precision': 'bf16', 'offload_device': 'cpu', 'prefetch_size': 4, 'cache_size': 64, 'scheduling_strategy': 'cosine', 'last_modified': 1778200250.3807266, 'iteration_origin': 0}
+2026-05-08 00:30:50,383  INFO      executor.safety_guard  SafetyGuard: todas as ações aprovadas.
+2026-05-08 00:30:50,385  INFO      brain.decision_parser  Decisão parseada: strategy='ok' | risk=low | impact=balanced | apply=False | actions=[]
+2026-05-08 00:30:50,388  INFO      executor.parameter_store  Estado de parâmetros inicializado a partir do config.
+2026-05-08 00:30:50,389  INFO      executor.applier  Applier em modo DRY-RUN — nenhuma mudança real será feita.
+2026-05-08 00:30:50,389  INFO      executor.safety_guard  SafetyGuard: todas as ações aprovadas.
+2026-05-08 00:30:50,389  INFO      executor.applier  [DRY-RUN] increase batch_size → 1 (conf=0.85)
+2026-05-08 00:30:50,389  INFO      executor.parameter_store  Parâmetro atualizado: batch_size  4 → 5  (change=increase, value=1)
+2026-05-08 00:30:50,389  INFO      executor.applier  Apply concluído: [DRY-RUN] aplicadas=1  ignoradas=0  erros=0  tempo=0.7ms
+2026-05-08 00:31:09,691  INFO      monitor.workload_detector  Workload detectado: unknown → mining (confiança=0.95, detecção #1)
+2026-05-08 00:31:09,692  INFO      history.feedback_tracker  [feedback] Decisão 1: improved (score=+0.410, ciclos=1)
+2026-05-08 00:31:09,710  WARNING   monitor.gpu_monitor  pynvml não disponível (No module named 'pynvml'). Usando modo simulado.
+2026-05-08 00:31:09,710  INFO      monitor.ram_monitor  RAM detectada: 3.9 GB (usando override: 16 GB)
+2026-05-08 00:31:09,710  INFO      monitor.state_collector  StateCollector inicializado.
+2026-05-08 00:31:09,710  INFO      monitor.state_collector  StateCollector encerrado.
+2026-05-08 00:31:09,714  INFO      history.decision_log  Histórico carregado: 1 registros (iter máx: 1)
+2026-05-08 00:31:09,714  INFO      history.decision_log  [iter 2] Decisão registrada: 1 ações | risk=low | apply=True
+2026-05-08 00:31:09,715  INFO      history.decision_log  [iter 2] Resultado atualizado: neutral
+2026-05-08 00:31:09,718  INFO      executor.parameter_store  Estado de parâmetros restaurado do disco.
+2026-05-08 00:31:09,718  INFO      executor.parameter_store  Parâmetro atualizado: batch_size  4 → 5  (change=increase, value=1)
+2026-05-08 00:31:09,718  INFO      executor.parameter_store  Rollback executado. Estado restaurado: {'batch_size': 4, 'gradient_accumulation_steps': 2, 'precision': 'bf16', 'offload_device': 'cpu', 'prefetch_size': 4, 'cache_size': 64, 'scheduling_strategy': 'cosine', 'last_modified': 1778200250.3807266, 'iteration_origin': 0}
+2026-05-08 00:31:09,719  INFO      executor.safety_guard  SafetyGuard: todas as ações aprovadas.
+2026-05-08 00:31:09,722  INFO      brain.decision_parser  Decisão parseada: strategy='ok' | risk=low | impact=balanced | apply=False | actions=[]
+2026-05-08 00:31:09,725  INFO      executor.parameter_store  Estado de parâmetros restaurado do disco.
+2026-05-08 00:31:09,726  INFO      executor.applier  Applier em modo DRY-RUN — nenhuma mudança real será feita.
+2026-05-08 00:31:09,726  INFO      executor.safety_guard  SafetyGuard: todas as ações aprovadas.
+2026-05-08 00:31:09,726  INFO      executor.applier  [DRY-RUN] increase batch_size → 1 (conf=0.85)
+2026-05-08 00:31:09,726  INFO      executor.parameter_store  Parâmetro atualizado: batch_size  5 → 6  (change=increase, value=1)
+2026-05-08 00:31:09,726  INFO      executor.applier  Apply concluído: [DRY-RUN] aplicadas=1  ignoradas=0  erros=0  tempo=0.3ms
+2026-05-08 00:31:12,809  WARNING   monitor.gpu_monitor  pynvml não disponível (No module named 'pynvml'). Usando modo simulado.
+2026-05-08 00:31:12,809  INFO      monitor.ram_monitor  RAM detectada: 3.9 GB (usando override: 16 GB)
+2026-05-08 00:31:12,809  INFO      monitor.state_collector  StateCollector inicializado.
+2026-05-08 00:31:12,810  INFO      history.decision_log  Histórico carregado: 5 registros (iter máx: 36)
+2026-05-08 00:31:12,812  INFO      executor.parameter_store  Estado de parâmetros restaurado do disco.
+2026-05-08 00:31:12,812  INFO      executor.applier  Applier em modo DRY-RUN — nenhuma mudança real será feita.
+2026-05-08 00:31:12,813  INFO      brain.llm_client  LLM client: provider=openai  model=gpt-4o-mini
+2026-05-08 00:31:12,814  WARNING   loop  LLM client nao inicializado: openai não instalado. Execute: pip install openai
+2026-05-08 00:31:12,814  INFO      loop  Componentes v2.0 inicializados.
+2026-05-08 00:31:12,814  INFO      loop  Modo SIMULATED v2.0: 7 estados
+2026-05-08 00:31:12,814  INFO      brain.decision_parser  Decisão parseada: strategy='sistema em equilibrio' | risk=low | impact=stability | apply=False | actions=[]
+2026-05-08 00:31:12,815  INFO      history.decision_log  [iter 37] Decisão registrada: 0 ações | risk=low | apply=False
+2026-05-08 00:31:12,816  INFO      executor.applier  Decisão marcada como should_apply=False — nada a aplicar.
+2026-05-08 00:31:12,817  INFO      history.decision_log  [iter 37] Resultado atualizado: neutral
+2026-05-08 00:31:12,818  INFO      brain.decision_parser  Decisão parseada: strategy='aumentar carga' | risk=low | impact=balanced | apply=True | actions=[increase batch_size=1.0]
+2026-05-08 00:31:12,819  INFO      history.decision_log  [iter 38] Decisão registrada: 1 ações | risk=low | apply=True
+2026-05-08 00:31:12,819  INFO      executor.safety_guard  SafetyGuard: todas as ações aprovadas.
+2026-05-08 00:31:12,819  INFO      executor.applier  [DRY-RUN] increase batch_size → 1.0 (conf=0.75)
+2026-05-08 00:31:12,819  INFO      executor.parameter_store  Parâmetro atualizado: batch_size  2 → 3  (change=increase, value=1.0)
+2026-05-08 00:31:12,819  INFO      executor.applier  Apply concluído: [DRY-RUN] aplicadas=1  ignoradas=0  erros=0  tempo=0.3ms
+2026-05-08 00:31:12,821  INFO      history.decision_log  [iter 38] Resultado atualizado: neutral
+2026-05-08 00:31:12,821  WARNING   brain.decision_parser  expected_impact desconhecido: 'thermal' — usando 'balanced'
+2026-05-08 00:31:12,821  INFO      brain.decision_parser  Decisão parseada: strategy='reduzir pressao VRAM' | risk=low | impact=balanced | apply=True | actions=[decrease batch_size=1.0, increase gradient_accumulation_steps=1.0]
+2026-05-08 00:31:12,823  INFO      history.decision_log  [iter 39] Decisão registrada: 2 ações | risk=low | apply=True
+2026-05-08 00:31:12,823  INFO      executor.safety_guard  SafetyGuard: todas as ações aprovadas.
+2026-05-08 00:31:12,823  INFO      executor.applier  [DRY-RUN] decrease batch_size → 1.0 (conf=0.92)
+2026-05-08 00:31:12,823  INFO      executor.parameter_store  Parâmetro atualizado: batch_size  3 → 2  (change=decrease, value=1.0)
+2026-05-08 00:31:12,823  INFO      executor.applier  [DRY-RUN] increase gradient_accumulation_steps → 1.0 (conf=0.80)
+2026-05-08 00:31:12,823  INFO      executor.parameter_store  Parâmetro atualizado: gradient_accumulation_steps  8 → 9  (change=increase, value=1.0)
+2026-05-08 00:31:12,823  INFO      executor.applier  Apply concluído: [DRY-RUN] aplicadas=2  ignoradas=0  erros=0  tempo=0.6ms
+2026-05-08 00:31:12,825  INFO      history.decision_log  [iter 39] Resultado atualizado: neutral
+2026-05-08 00:31:12,825  INFO      brain.decision_parser  Decisão parseada: strategy='sistema em equilibrio' | risk=low | impact=stability | apply=False | actions=[]
+2026-05-08 00:31:12,827  INFO      history.decision_log  [iter 40] Decisão registrada: 0 ações | risk=low | apply=False
+2026-05-08 00:31:12,827  INFO      executor.applier  Decisão marcada como should_apply=False — nada a aplicar.
+2026-05-08 00:31:12,830  INFO      history.decision_log  [iter 40] Resultado atualizado: neutral
+2026-05-08 00:31:12,830  WARNING   brain.decision_parser  Action[0] parâmetro desconhecido: 'offload_device' — aceito mesmo assim
+2026-05-08 00:31:12,831  INFO      brain.decision_parser  Decisão parseada: strategy='reduzir offload' | risk=medium | impact=balanced | apply=True | actions=[set offload_device=disable]
+2026-05-08 00:31:12,832  INFO      history.decision_log  [iter 41] Decisão registrada: 1 ações | risk=medium | apply=True
+2026-05-08 00:31:12,832  INFO      executor.safety_guard  SafetyGuard: todas as ações aprovadas.
+2026-05-08 00:31:12,832  INFO      executor.applier  [DRY-RUN] set offload_device → disable (conf=0.70)
+2026-05-08 00:31:12,832  INFO      executor.parameter_store  Parâmetro atualizado: offload_device  disable → disable  (change=set, value=disable)
+2026-05-08 00:31:12,833  INFO      executor.applier  Apply concluído: [DRY-RUN] aplicadas=1  ignoradas=0  erros=0  tempo=0.3ms
+2026-05-08 00:31:12,834  INFO      history.decision_log  [iter 41] Resultado atualizado: neutral
+2026-05-08 00:31:12,834  WARNING   brain.decision_parser  expected_impact desconhecido: 'thermal' — usando 'balanced'
+2026-05-08 00:31:12,835  INFO      brain.decision_parser  Decisão parseada: strategy='reducao termica urgente' | risk=high | impact=balanced | apply=True | actions=[decrease batch_size=1.0]
+2026-05-08 00:31:12,836  INFO      history.decision_log  [iter 42] Decisão registrada: 1 ações | risk=high | apply=True
+2026-05-08 00:31:12,836  INFO      executor.safety_guard  SafetyGuard: todas as ações aprovadas.
+2026-05-08 00:31:12,836  INFO      executor.applier  [DRY-RUN] decrease batch_size → 1.0 (conf=0.95)
+2026-05-08 00:31:12,836  INFO      executor.parameter_store  Parâmetro atualizado: batch_size  2 → 1  (change=decrease, value=1.0)
+2026-05-08 00:31:12,837  INFO      executor.applier  Apply concluído: [DRY-RUN] aplicadas=1  ignoradas=0  erros=0  tempo=0.3ms
+2026-05-08 00:31:12,838  INFO      history.decision_log  [iter 42] Resultado atualizado: neutral
+2026-05-08 00:31:12,838  INFO      brain.decision_parser  Decisão parseada: strategy='sistema em equilibrio' | risk=low | impact=stability | apply=False | actions=[]
+2026-05-08 00:31:12,840  INFO      history.decision_log  [iter 43] Decisão registrada: 0 ações | risk=low | apply=False
+2026-05-08 00:31:12,840  INFO      executor.applier  Decisão marcada como should_apply=False — nada a aplicar.
+2026-05-08 00:31:12,842  INFO      history.decision_log  [iter 43] Resultado atualizado: neutral
+2026-05-08 00:31:12,842  INFO      loop  Simulacao concluida. iter=0 | aplicadas=5 ignoradas=3 erros=0 | feedback: +0 ~3 -0 | llm: calls=0 erros=0 latencia=0ms

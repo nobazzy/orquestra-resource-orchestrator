@@ -168,6 +168,29 @@ class SafetyGuard:
 
         return result
 
+    def eval_fast_path(self, current_state: dict) -> Optional[list]:
+        """
+        Avalia o estado atual em 0ms para respostas de emergência imediatas (Fast-Path).
+
+        Retorna uma lista de ações de emergência recomendadas se houver risco iminente
+        (ex: VRAM > 95%, Temp > 85°C ou RAM > 90%), evitando esperar a latência de rede do LLM.
+        """
+        vram_pct = current_state.get("vram_percent", 0.0)
+        ram_pct  = current_state.get("ram_percent", 0.0)
+        temp_c   = current_state.get("temperature_c")
+
+        fast_actions = []
+        if vram_pct >= 95.0:
+            fast_actions.append({"parameter": "batch_size", "change": "decrease", "reason": "EMERGENCY: VRAM >= 95%"})
+            fast_actions.append({"parameter": "offload_device", "change": "set", "value": "cpu", "reason": "EMERGENCY: VRAM >= 95%"})
+        elif ram_pct >= 90.0:
+            fast_actions.append({"parameter": "batch_size", "change": "decrease", "reason": "EMERGENCY: RAM >= 90%"})
+
+        if temp_c is not None and temp_c >= 85.0:
+            fast_actions.append({"parameter": "batch_size", "change": "decrease", "reason": f"EMERGENCY: Temperatura GPU={temp_c}°C >= 85°C"})
+
+        return fast_actions if fast_actions else None
+
     def record_applied(self, parameter: str, change: str) -> None:
         """
         Registra uma ação aplicada com sucesso.

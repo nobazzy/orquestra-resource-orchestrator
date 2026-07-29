@@ -82,18 +82,52 @@ class DecisionLog:
     - Fornece histórico formatado para o LLM
     """
 
-    def __init__(self, history_file: str = "logs/decision_history.json", history_depth: int = 5):
-        self._history_file = history_file
+    def __init__(
+        self,
+        history_file: str = "logs/decision_history.json",
+        history_depth: int = 5,
+        db_file: Optional[str] = "logs/decision_history.db",
+    ):
+        self._history_file  = history_file
         self._history_depth = history_depth
+        self._db_file       = db_file
         self._records: List[DecisionRecord] = []
         self._iteration = 0
         self._ensure_log_dir()
+        self._init_sqlite()
         self._load_existing()
 
     # ── Setup ────────────────────────────────────────────────────
 
     def _ensure_log_dir(self) -> None:
         os.makedirs(os.path.dirname(self._history_file), exist_ok=True)
+        if self._db_file:
+            os.makedirs(os.path.dirname(self._db_file), exist_ok=True)
+
+    def _init_sqlite(self) -> None:
+        if not self._db_file:
+            return
+        try:
+            import sqlite3
+            conn = sqlite3.connect(self._db_file)
+            try:
+                conn.execute("""
+                    CREATE TABLE IF NOT EXISTS decisions (
+                        iteration INTEGER PRIMARY KEY,
+                        timestamp REAL,
+                        strategy TEXT,
+                        risk_level TEXT,
+                        should_apply INTEGER,
+                        result TEXT,
+                        payload_json TEXT
+                    )
+                """)
+                conn.commit()
+            finally:
+                conn.close()
+            logger.info(f"SQLite iniciado: {self._db_file}")
+        except Exception as e:
+            logger.warning(f"Não foi possível inicializar SQLite: {e}")
 
     def _load_existing(self) -> None:
         """Carrega histórico existente ao reiniciar o orquestrador."""
@@ -211,13 +245,43 @@ class DecisionLog:
     # ── Persistência ─────────────────────────────────────────────
 
     def _persist(self, record: DecisionRecord) -> None:
-        """Appenda um registro ao arquivo JSON."""
+        """Appenda um registro ao arquivo JSON e SQLite."""
         all_records = self._load_all_from_disk()
         entry = record.to_dict()
         # Salva actions também no formato raw para reconstrução
         entry["actions_raw"] = [asdict(a) for a in record.actions]
         all_records.append(entry)
         self._write_disk(all_records)
+        self._persist_sqlite(record)
+
+    def _persist_sqlite(self, record: DecisionRecord) -> None:
+        if not self._db_file:
+            return
+        try:
+            import sqlite3
+            conn = sqlite3.connect(self._db_file)
+            try:
+                conn.execute(
+                    """
+                    INSERT OR REPLACE INTO decisions
+                    (iteration, timestamp, strategy, risk_level, should_apply, result, payload_json)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        record.iteration,
+                        record.timestamp,
+                        record.strategy,
+                        record.risk_level,
+                        1 if record.should_apply else 0,
+                        record.result.value,
+                        json.dumps(record.to_dict(), default=str),
+                    ),
+                )
+                conn.commit()
+            finally:
+                conn.close()
+        except Exception as e:
+            logger.error(f"Erro ao salvar no SQLite: {e}")
 
     def _persist_all(self) -> None:
         """Reescreve o arquivo completo (usado ao atualizar resultados)."""
@@ -230,6 +294,7 @@ class DecisionLog:
                     updated["actions_raw"] = [asdict(a) for a in record.actions]
                     all_records[i] = updated
                     break
+            self._persist_sqlite(record)
         self._write_disk(all_records)
 
     def _load_all_from_disk(self) -> list:

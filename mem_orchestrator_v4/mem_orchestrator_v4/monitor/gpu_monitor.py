@@ -97,6 +97,29 @@ class GPUMonitor:
 
     # ── Interface pública ────────────────────────────────────────
 
+    def get_all_gpus_count() -> int:
+        """Retorna a quantidade de GPUs detectadas no sistema."""
+        try:
+            import pynvml
+            pynvml.nvmlInit()
+            count = pynvml.nvmlDeviceGetCount()
+            pynvml.nvmlShutdown()
+            return count
+        except Exception:
+            return 0
+
+    @classmethod
+    def read_all_gpus(cls) -> list:
+        """Lê métricas de todas as GPUs disponíveis no sistema."""
+        count = cls.get_all_gpus_count()
+        if count == 0:
+            return [cls(0).read()]
+        results = []
+        for i in range(count):
+            mon = cls(device_index=i)
+            results.append(mon.read())
+        return results
+
     def read(self) -> GPUMetrics:
         """Retorna as métricas atuais da GPU."""
         if self._nvml_available:

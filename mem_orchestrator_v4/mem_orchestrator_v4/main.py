@@ -5,6 +5,12 @@ Entrypoint com CLI, smoke test e exemplos de integração.
 import argparse, logging, os, sys
 import yaml
 
+if hasattr(sys.stdout, "reconfigure"):
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")
+    except Exception:
+        pass
+
 def setup_logging(config_path="config.yaml"):
     try:
         cfg = yaml.safe_load(open(config_path))

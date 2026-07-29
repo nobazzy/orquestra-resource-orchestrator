@@ -46,7 +46,38 @@ class TelemetryMessage:
     @classmethod
     def from_dict(cls, data: dict) -> "TelemetryMessage":
         valid_fields = {f for f in cls.__dataclass_fields__}
-        filtered = {k: v for k, v in data.items() if k in valid_fields}
+        filtered = {}
+        for k, v in data.items():
+            if k in valid_fields:
+                filtered[k] = v
+
+        # Higienização e clamping de valores numéricos
+        def _clamp_float(val, min_v=0.0, max_v=None):
+            try:
+                v_f = float(val)
+                if min_v is not None and v_f < min_v:
+                    v_f = min_v
+                if max_v is not None and v_f > max_v:
+                    v_f = max_v
+                return v_f
+            except (ValueError, TypeError):
+                return min_v or 0.0
+
+        if "vram_percent" in filtered:
+            filtered["vram_percent"] = _clamp_float(filtered["vram_percent"], 0.0, 100.0)
+        if "ram_percent" in filtered:
+            filtered["ram_percent"] = _clamp_float(filtered["ram_percent"], 0.0, 100.0)
+        if "gpu_util" in filtered:
+            filtered["gpu_util"] = _clamp_float(filtered["gpu_util"], 0.0, 100.0)
+        if "temperature_c" in filtered and filtered["temperature_c"] is not None:
+            filtered["temperature_c"] = _clamp_float(filtered["temperature_c"], -50.0, 150.0)
+        if "vram_used_gb" in filtered:
+            filtered["vram_used_gb"] = _clamp_float(filtered["vram_used_gb"], 0.0)
+        if "batch_time" in filtered:
+            filtered["batch_time"] = _clamp_float(filtered["batch_time"], 0.0001)
+        if "throughput" in filtered:
+            filtered["throughput"] = _clamp_float(filtered["throughput"], 0.0)
+
         return cls(**filtered)
 
     def to_state_payload(self) -> dict:
@@ -78,15 +109,20 @@ class TelemetryServer:
         host: str = "0.0.0.0",
         port: int = 8765,
         on_telemetry: Optional[Callable[[TelemetryMessage], None]] = None,
+        auth_token: Optional[str] = None,
+        max_rate_per_sec: int = 20,
     ):
         self._host         = host
         self._port         = port
         self._on_telemetry = on_telemetry
+        self._auth_token   = auth_token
+        self._max_rate_per_sec = max_rate_per_sec
         self._clients: Set = set()
         self._last_message: Optional[TelemetryMessage] = None
         self._message_count = 0
         self._running       = False
         self._loop: Optional[asyncio.AbstractEventLoop] = None
+        self._client_timestamps: dict = {}
 
     # ── Start / Stop ──────────────────────────────────────────
 
@@ -127,11 +163,36 @@ class TelemetryServer:
             logger.debug(f"Cliente {client_addr} desconectado: {e}")
         finally:
             self._clients.discard(websocket)
+            if client_addr in self._client_timestamps:
+                del self._client_timestamps[client_addr]
             logger.info(f"Cliente desconectado: {client_addr}  (total: {len(self._clients)})")
 
     async def _process_message(self, websocket, raw: str) -> None:
+        client_addr = websocket.remote_address
+        now = time.time()
+
+        # Rate Limiting por IP/cliente
+        timestamps = self._client_timestamps.setdefault(client_addr, [])
+        # Remove marcas de tempo com mais de 1 segundo
+        timestamps = [t for t in timestamps if now - t < 1.0]
+        if len(timestamps) >= self._max_rate_per_sec:
+            logger.warning(f"Rate limit excedido para cliente {client_addr}")
+            await websocket.send(json.dumps({"status": "error", "reason": "rate limit exceeded"}))
+            return
+        timestamps.append(now)
+        self._client_timestamps[client_addr] = timestamps
+
         try:
             data = json.loads(raw)
+
+            # Checagem de Autenticação por Token (opcional)
+            if self._auth_token is not None:
+                token = data.get("auth_token") or data.get("token")
+                if token != self._auth_token:
+                    logger.warning(f"Tentativa de acesso não autorizada de {client_addr}")
+                    await websocket.send(json.dumps({"status": "error", "reason": "unauthorized"}))
+                    return
+
             msg  = TelemetryMessage.from_dict(data)
             self._last_message = msg
             self._message_count += 1

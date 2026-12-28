@@ -25,9 +25,30 @@ VALID_PARAMS   = {
     "gradient_accumulation_steps",
     "precision",
     "offload",
+    "offload_device",
     "prefetch_size",
     "cache_size",
     "scheduling_strategy",
+}
+
+ACTION_STEP_CLAMPS = {
+    "batch_size": (1, 4),
+    "gradient_accumulation_steps": (1, 4),
+    "prefetch_size": (1, 8),
+    "cache_size": (1, 128),
+}
+
+ACTION_SET_CLAMPS = {
+    "batch_size": (1, 256),
+    "gradient_accumulation_steps": (1, 128),
+    "prefetch_size": (0, 32),
+    "cache_size": (0, 512),
+}
+
+VALID_STRING_VALUES = {
+    "precision": {"fp16", "bf16", "fp32"},
+    "offload_device": {"cpu", "nvme", "disable"},
+    "scheduling_strategy": {"constant", "cosine", "linear", "warmup_cosine"},
 }
 
 
@@ -272,6 +293,60 @@ class DecisionParser:
                 )
 
         return warnings
+
+
+def clamp_actions(actions: List[ParsedAction], max_actions: int = 2) -> tuple[List[ParsedAction], List[str]]:
+    """
+    Impõe limites determinísticos (clamps) sobre ações sugeridas por LLM ou policy.
+    Descarta parâmetros desconhecidos ou valores inválidos e limita deltas por ciclo.
+    """
+    clamped: List[ParsedAction] = []
+    warnings: List[str] = []
+
+    for action in actions[:max_actions]:
+        param = "offload_device" if action.parameter == "offload" else action.parameter
+        change = action.change
+        conf = max(0.0, min(1.0, float(action.confidence)))
+
+        if param in VALID_STRING_VALUES:
+            if change != "set":
+                warnings.append(f"CLAMP: '{param}' só aceita change='set', ignorado ({change})")
+                continue
+            val_str = str(action.value).strip().lower()
+            if val_str not in VALID_STRING_VALUES[param]:
+                warnings.append(f"CLAMP: valor inválido '{action.value}' para '{param}', ignorado")
+                continue
+            clamped.append(ParsedAction(param, "set", val_str, conf, action.reason))
+            continue
+
+        if param not in ACTION_SET_CLAMPS:
+            warnings.append(f"CLAMP: parâmetro '{param}' não permitido, ignorado")
+            continue
+
+        try:
+            num = float(action.value)
+        except (TypeError, ValueError):
+            warnings.append(f"CLAMP: valor não numérico '{action.value}' para '{param}', ignorado")
+            continue
+
+        if change in ("increase", "decrease"):
+            lo, hi = ACTION_STEP_CLAMPS[param]
+            new_val = float(max(lo, min(hi, round(num))))
+        elif change == "set":
+            lo, hi = ACTION_SET_CLAMPS[param]
+            new_val = float(max(lo, min(hi, round(num))))
+        else:
+            warnings.append(f"CLAMP: change inválido '{change}' para '{param}', ignorado")
+            continue
+
+        if new_val != num:
+            warnings.append(f"CLAMP: {param} {change} {num} -> {new_val}")
+        clamped.append(ParsedAction(param, change, new_val, conf, action.reason))
+
+    if len(actions) > max_actions:
+        warnings.append(f"CLAMP: limitado de {len(actions)} para {max_actions} ações por ciclo")
+
+    return clamped, warnings
 
 
 # ── Execução direta (teste) ───────────────────────────────────

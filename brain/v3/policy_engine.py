@@ -274,12 +274,14 @@ class PolicyEngine:
             self._save()
 
     def _save(self) -> None:
-        os.makedirs(os.path.dirname(self._memory_file), exist_ok=True)
+        mem_dir = os.path.dirname(self._memory_file)
+        if mem_dir:
+            os.makedirs(mem_dir, exist_ok=True)
         data = {}
         for key, records in self._policies.items():
             data[key] = [r.to_dict() for r in records]
         try:
-            with open(self._memory_file, "w") as f:
+            with open(self._memory_file, "w", encoding="utf-8") as f:
                 json.dump(data, f, indent=2)
         except Exception as e:
             logger.error(f"PolicyEngine: erro ao salvar: {e}")

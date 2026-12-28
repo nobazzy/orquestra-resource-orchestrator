@@ -32,6 +32,7 @@ class ApplyResult:
     errors:         List[str] = field(default_factory=list)   # falhas técnicas
     dry_run:        bool = False
     duration_ms:    float = 0.0
+    rolled_back:    int = 0
 
     def summary(self) -> str:
         status = "DRY-RUN" if self.dry_run else ("OK" if self.success else "PARCIAL/FALHA")
@@ -62,11 +63,14 @@ class Applier:
         guard:      SafetyGuard,
         dry_run:    bool = False,
         engine=None,        # deepspeed.DeepSpeedEngine (opcional)
+        audit_log=None,     # DecisionLog opcional para trilha persistente
     ):
-        self._store   = store
-        self._guard   = guard
-        self._dry_run = dry_run
-        self._engine  = engine
+        self._store     = store
+        self._guard     = guard
+        self._dry_run   = dry_run
+        self._engine    = engine
+        self._audit_log = audit_log
+        self.audit_trail: List[dict] = []
 
         if dry_run:
             logger.info("Applier em modo DRY-RUN — nenhuma mudança real será feita.")
@@ -85,6 +89,7 @@ class Applier:
         current_state: dict,
         history:       list,
         iteration:     int = 0,
+        source:        str = "orchestrator",
     ) -> ApplyResult:
         """
         Aplica uma decisão do orquestrador.
@@ -94,92 +99,113 @@ class Applier:
             current_state: SystemState.to_llm_payload()
             history:       DecisionLog.get_llm_history()
             iteration:     número da iteração atual
+            source:        camada/origem da decisão para auditoria
 
         Returns:
             ApplyResult com resumo do que foi feito.
         """
         t0 = time.time()
         result = ApplyResult(dry_run=self._dry_run)
+        before_snapshot = self._store.snapshot()
+        guard_allowed = True
 
-        # Decisão bloqueada pelo orquestrador
-        if not decision.should_apply:
-            logger.info("Decisão marcada como should_apply=False — nada a aplicar.")
-            result.success = True
-            result.skipped.append("Decisão bloqueada pelo orquestrador (should_apply=False)")
-            result.duration_ms = (time.time() - t0) * 1000
+        try:
+            # Decisão bloqueada pelo orquestrador
+            if not decision.should_apply:
+                logger.info("Decisão marcada como should_apply=False — nada a aplicar.")
+                result.success = True
+                result.skipped.append("Decisão bloqueada pelo orquestrador (should_apply=False)")
+                return result
+
+            # Sem ações
+            if not decision.actions:
+                logger.info("Decisão sem ações — sistema em equilíbrio.")
+                result.success = True
+                return result
+
+            # Safety Guard — valida o conjunto de ações
+            guard_result: GuardResult = self._guard.validate(
+                decision.actions, current_state, history
+            )
+            guard_allowed = guard_result.allowed
+
+            if not guard_result.allowed:
+                result.success = False
+                result.skipped.extend(guard_result.blocked)
+                logger.error(f"SafetyGuard bloqueou todas as ações: {guard_result.reason}")
+                return result
+
+            # Registra avisos do guard (não-fatais)
+            for w in guard_result.warnings:
+                logger.warning(f"Guard aviso: {w}")
+
+            # Aplica cada ação individualmente
+            for action in decision.actions:
+                action_blocked = any(action.parameter in b for b in guard_result.blocked)
+                if action_blocked:
+                    result.skipped.append(f"{action.change} {action.parameter}")
+                    continue
+
+                ok, msg, did_rollback = self._apply_single(action, iteration)
+                if did_rollback:
+                    result.rolled_back += 1
+                if ok:
+                    result.applied.append(msg)
+                    self._guard.record_applied(action.parameter, action.change)
+                else:
+                    result.errors.append(msg)
+
+            result.success = len(result.errors) == 0
             return result
-
-        # Sem ações
-        if not decision.actions:
-            logger.info("Decisão sem ações — sistema em equilíbrio.")
-            result.success = True
+        finally:
             result.duration_ms = (time.time() - t0) * 1000
-            return result
-
-        # Safety Guard — valida o conjunto de ações
-        guard_result: GuardResult = self._guard.validate(
-            decision.actions, current_state, history
-        )
-
-        if not guard_result.allowed:
-            result.success = False
-            result.skipped.extend(guard_result.blocked)
-            logger.error(f"SafetyGuard bloqueou todas as ações: {guard_result.reason}")
-            result.duration_ms = (time.time() - t0) * 1000
-            return result
-
-        # Registra avisos do guard (não-fatais)
-        for w in guard_result.warnings:
-            logger.warning(f"Guard aviso: {w}")
-
-        # Aplica cada ação individualmente
-        for action in decision.actions:
-            # Verifica se essa ação específica foi bloqueada
-            action_blocked = any(action.parameter in b for b in guard_result.blocked)
-            if action_blocked:
-                result.skipped.append(f"{action.change} {action.parameter}")
-                continue
-
-            ok, msg = self._apply_single(action, iteration)
-            if ok:
-                result.applied.append(msg)
-                self._guard.record_applied(action.parameter, action.change)
-            else:
-                result.errors.append(msg)
-
-        result.success = len(result.errors) == 0
-        result.duration_ms = (time.time() - t0) * 1000
-
-        logger.info(f"Apply concluído: {result.summary()}")
-        return result
+            audit_entry = {
+                "iteration": iteration,
+                "timestamp": time.time(),
+                "source": source,
+                "strategy": getattr(decision, "strategy", ""),
+                "dry_run": self._dry_run,
+                "guard_allowed": guard_allowed,
+                "applied": list(result.applied),
+                "skipped": list(result.skipped),
+                "errors": list(result.errors),
+                "rolled_back": result.rolled_back,
+                "before": before_snapshot,
+                "after": self._store.snapshot(),
+            }
+            self.audit_trail.append(audit_entry)
+            if self._audit_log is not None:
+                self._audit_log.record_audit_event(audit_entry)
+            logger.info(f"Apply concluído: {result.summary()}")
 
     # ── Aplicação individual ──────────────────────────────────
 
-    def _apply_single(self, action, iteration: int) -> tuple[bool, str]:
+    def _apply_single(self, action, iteration: int) -> tuple[bool, str, bool]:
         param  = action.parameter
         change = action.change
         value  = action.value
 
         if self._dry_run:
+            ok, store_msg = self._store.apply_change(param, change, value, iteration)
+            if not ok:
+                return False, f"ParameterStore rejeitou {param}: {store_msg}", False
             msg = f"[DRY-RUN] {change} {param} → {value} (conf={action.confidence:.2f})"
             logger.info(msg)
-            # Ainda atualiza o store para que os estados sejam consistentes
-            self._store.apply_change(param, change, value, iteration)
-            return True, msg
+            return True, msg, False
 
         # 1. Atualiza o ParameterStore
         ok, store_msg = self._store.apply_change(param, change, value, iteration)
         if not ok:
-            return False, f"ParameterStore rejeitou {param}: {store_msg}"
+            return False, f"ParameterStore rejeitou {param}: {store_msg}", False
 
         # 2. Aplica no runtime DeepSpeed/PyTorch
         rt_ok, rt_msg = self._apply_to_runtime(param, self._store.current)
         if not rt_ok:
             # Rollback do store
-            self._store.rollback()
-            return False, f"Runtime falhou em {param}: {rt_msg} (rollback executado)"
+            rolled = self._store.rollback()
+            return False, f"Runtime falhou em {param}: {rt_msg} (rollback executado)", rolled
 
-        return True, f"{param}: {store_msg}"
+        return True, f"{param}: {store_msg}", False
 
     def _apply_to_runtime(
         self,

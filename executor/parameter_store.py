@@ -214,9 +214,11 @@ class ParameterStore:
             return yaml.safe_load(f)
 
     def _persist(self) -> None:
-        os.makedirs(os.path.dirname(self._state_file), exist_ok=True)
+        state_dir = os.path.dirname(self._state_file)
+        if state_dir:
+            os.makedirs(state_dir, exist_ok=True)
         try:
-            with open(self._state_file, "w") as f:
+            with open(self._state_file, "w", encoding="utf-8") as f:
                 json.dump(self._current.to_dict(), f, indent=2)
         except Exception as e:
             logger.error(f"Erro ao persistir estado: {e}")

@@ -4,13 +4,13 @@ import pytest
 import main as cli_main
 
 
-def test_cli_defaults_to_safe_v2_engine_and_accepts_v4():
+def test_cli_defaults_to_v4_engine_and_accepts_v2():
     args_default = cli_main.parse_args([])
-    assert args_default.engine == "v2"
+    assert args_default.engine == "v4"
 
-    args_v4 = cli_main.parse_args(["--engine", "v4", "--simulate"])
-    assert args_v4.engine == "v4"
-    assert args_v4.simulate is True
+    args_v2 = cli_main.parse_args(["--engine", "v2", "--simulate"])
+    assert args_v2.engine == "v2"
+    assert args_v2.simulate is True
 
     with pytest.raises(SystemExit):
         cli_main.parse_args(["--engine", "v3"])

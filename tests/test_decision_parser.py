@@ -114,3 +114,39 @@ def test_sanity_checks_block_non_positive_batch_value():
     decision = parser.parse(raw, current_state={"vram_percent": 60, "ram_percent": 50})
     assert decision.should_apply is False
     assert any("BLOQUEADO" in w for w in decision.warnings)
+
+
+def test_parser_accepts_state_collector_payload(tmp_path):
+    from pathlib import Path
+    from monitor.state_collector import StateCollector
+
+    cfg = Path(__file__).resolve().parent.parent / "config.yaml"
+    collector = StateCollector(config_path=str(cfg), collect_processes=False)
+    try:
+        collector.collect()
+        state = collector.collect()
+        payload = state.to_llm_payload()
+    finally:
+        collector.shutdown()
+
+    parser = DecisionParser()
+    raw = json.dumps(
+        {
+            "actions": [
+                {
+                    "parameter": "batch_size",
+                    "change": "decrease",
+                    "value": 1,
+                    "confidence": 0.85,
+                    "reason": "adjust to local state",
+                }
+            ],
+            "strategy": "safe step",
+            "risk_level": "low",
+            "expected_impact": "stability",
+            "should_apply": True,
+        }
+    )
+    decision = parser.parse(raw, current_state=payload)
+    assert decision.should_apply is True
+    assert decision.actions[0].parameter == "batch_size"

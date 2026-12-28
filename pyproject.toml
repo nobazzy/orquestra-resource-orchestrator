@@ -14,7 +14,7 @@ authors = [{ name = "Alexsandro Vasconcelos" }]
 dependencies = [
     "psutil>=5.9.0",
     "PyYAML>=6.0",
-    "pynvml>=11.5.0",
+    "nvidia-ml-py>=12.535.0",
     "websockets>=12.0",
 ]
 

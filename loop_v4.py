@@ -769,24 +769,16 @@ class OrchestratorV4:
             parsed, clamp_warnings = clamp_actions(parsed, max_actions=2)
             warnings.extend(clamp_warnings)
 
-        # G7: EffectiveBatchGuard antes de enviar o lote ao SafetyGuard + Applier
-        guarded_actions: List[ParsedAction] = []
-        for action in parsed:
-            if action.parameter == "batch_size" and action.change == "decrease":
-                floor_check = self._batch_guard.check_batch_reduction(
-                    self._store.current.batch_size,
-                    self._store.current.gradient_accumulation_steps,
-                    int(round(float(action.value))),
-                    workload,
-                )
-                if floor_check.would_violate:
-                    if not floor_check.can_compensate:
-                        logger.warning(f"EffectiveBatchGuard bloqueou redução: {floor_check.block_reason}")
-                        self.stats.total_skipped += 1
-                        continue
-                    for comp in self._batch_guard.get_compensation_actions(floor_check):
-                        guarded_actions.append(self._to_parsed_action(comp))
-            guarded_actions.append(action)
+        # G7: EffectiveBatchGuard (teto de grad_accum/effective_batch + piso) antes do SafetyGuard + Applier
+        guarded_actions, guard_skips = self._batch_guard.normalize_actions(
+            self._store.current.batch_size,
+            self._store.current.gradient_accumulation_steps,
+            parsed,
+            workload,
+        )
+        for skip_reason in guard_skips:
+            logger.warning(skip_reason)
+            self.stats.total_skipped += 1
 
         norm_risk = risk_level if risk_level in ("low", "medium", "high") else "high"
         decision = ParsedDecision(

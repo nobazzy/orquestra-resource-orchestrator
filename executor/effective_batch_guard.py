@@ -91,6 +91,19 @@ class EffectiveBatchGuard:
         self._violations: int = 0
         self._compensations: int = 0
 
+        training_cfg = self._cfg.get("training", {})
+        cfg_eff_max = training_cfg.get("effective_batch_max")
+        if cfg_eff_max is not None:
+            self._effective_batch_max: Optional[int] = max(1, int(cfg_eff_max))
+        elif "initial_batch_size" in training_cfg and "initial_grad_accum" in training_cfg:
+            init_eff = int(training_cfg["initial_batch_size"]) * int(training_cfg["initial_grad_accum"])
+            self._effective_batch_max = max(1, init_eff)
+        else:
+            self._effective_batch_max = None
+
+        cfg_ga_max = training_cfg.get("grad_accum_max")
+        self._grad_accum_max: int = max(1, int(cfg_ga_max)) if cfg_ga_max is not None else GRAD_ACCUM_MAX
+
     # ── Interface pública ─────────────────────────────────────
 
     def check_batch_reduction(
@@ -124,16 +137,20 @@ class EffectiveBatchGuard:
                     block_reason=None,
                 )
 
-            # Violação — calcular compensação
+            # Violação — calcular compensação respeitando grad_accum_max e teto efetivo
             needed_grad = -(-floor // max(1, proposed_batch))  # ceil division
-            compensation = needed_grad - current_grad
+            eff_cap = self._get_effective_cap(workload)
+            max_ga = self._grad_accum_max
+            if eff_cap is not None:
+                max_ga = min(max_ga, max(1, eff_cap // max(1, proposed_batch)))
+            compensation = max(0, min(needed_grad, max_ga) - current_grad)
 
-            can_compensate = needed_grad <= GRAD_ACCUM_MAX
+            can_compensate = needed_grad <= max_ga
 
             if not can_compensate:
                 block_reason = (
                     f"effective batch {proposed_effective} < floor {floor}; "
-                    f"grad_accum necessário={needed_grad} > máx={GRAD_ACCUM_MAX}"
+                    f"grad_accum necessário={needed_grad} > máx={max_ga}"
                 )
                 self._violations += 1
                 logger.warning(f"EffectiveBatchGuard: violação bloqueada — {block_reason}")
@@ -188,6 +205,113 @@ class EffectiveBatchGuard:
                 "compensations_applied": self._compensations,
                 "training_stage":       self._training_stage,
             }
+
+    def get_effective_cap(self, workload: str = "unknown") -> Optional[int]:
+        """Retorna o teto de effective batch (ou None se desabilitado)."""
+        with self._lock:
+            return self._get_effective_cap(workload)
+
+    def normalize_actions(
+        self,
+        current_batch: int,
+        current_grad: int,
+        actions: list,
+        workload: str = "unknown",
+    ) -> Tuple[list, list]:
+        """
+        Normaliza ações antes do SafetyGuard + Applier:
+        - Evita batch_size < 1 (clampa redução ou ignora se já em 1)
+        - Aplica teto de gradient_accumulation_steps e effective_batch_max
+        - Evita duplicação/inflação cumulativa de grad_accum no mesmo ciclo
+        """
+        with self._lock:
+            floor = self._get_floor(workload)
+            eff_cap = self._get_effective_cap(workload)
+            ga_cap = self._grad_accum_max
+
+            proj_batch = max(1, int(current_batch))
+            proj_grad = max(1, int(current_grad))
+            out_actions = []
+            skipped_reasons = []
+            batch_reduced = False
+            explicit_ga_actions = []
+
+            # Pass 1: ações que não são aumento de grad_accum
+            for act in actions:
+                if act.parameter == "batch_size" and act.change == "decrease":
+                    if proj_batch <= 1:
+                        skipped_reasons.append("EffectiveBatchGuard: batch_size já no mínimo (1)")
+                        continue
+                    req_dec = max(1, int(round(float(act.value))))
+                    dec = min(req_dec, proj_batch - 1)
+                    floor_check = self.check_batch_reduction(
+                        proj_batch, proj_grad, dec, workload
+                    )
+                    if floor_check.would_violate and not floor_check.can_compensate:
+                        skipped_reasons.append(f"EffectiveBatchGuard: {floor_check.block_reason}")
+                        continue
+                    act.value = dec
+                    proj_batch -= dec
+                    batch_reduced = True
+                    out_actions.append(act)
+                elif act.parameter == "gradient_accumulation_steps" and act.change in ("increase", "set"):
+                    explicit_ga_actions.append(act)
+                else:
+                    if act.parameter == "batch_size" and act.change == "increase":
+                        proj_batch += max(1, int(round(float(act.value))))
+                    out_actions.append(act)
+
+            # Pass 2: teto único de grad_accum (compensação + explícitos sem duplicação)
+            max_allowed_ga = ga_cap
+            if eff_cap is not None:
+                max_allowed_ga = min(max_allowed_ga, max(1, eff_cap // max(1, proj_batch)))
+
+            desired_inc = 0
+            last_ga_act = None
+            for act in explicit_ga_actions:
+                last_ga_act = act
+                if act.change == "increase":
+                    desired_inc += max(1, int(round(float(act.value))))
+                elif act.change == "set":
+                    target_val = max(1, int(round(float(act.value))))
+                    desired_inc = max(desired_inc, target_val - proj_grad)
+
+            if batch_reduced and proj_batch * proj_grad < floor:
+                needed_for_floor = -(-floor // max(1, proj_batch))
+                desired_inc = max(desired_inc, needed_for_floor - proj_grad)
+
+            if desired_inc > 0:
+                allowed_inc = min(desired_inc, max(0, max_allowed_ga - proj_grad))
+                if allowed_inc <= 0:
+                    skipped_reasons.append(
+                        f"EffectiveBatchGuard: grad_accum={proj_grad} no teto "
+                        f"(máx={max_allowed_ga}, effective_batch_max={eff_cap})"
+                    )
+                else:
+                    from brain.decision_parser import ParsedAction
+
+                    conf = float(last_ga_act.confidence) if last_ga_act is not None else 0.90
+                    reason = (
+                        f"teto effective_batch={eff_cap or 'livre'} "
+                        f"(batch={proj_batch}, grad_accum {proj_grad}→{proj_grad + allowed_inc})"
+                    )
+                    out_actions.append(
+                        ParsedAction(
+                            parameter="gradient_accumulation_steps",
+                            change="increase",
+                            value=allowed_inc,
+                            confidence=conf,
+                            reason=reason,
+                        )
+                    )
+                    proj_grad += allowed_inc
+
+            return out_actions, skipped_reasons
+
+    def _get_effective_cap(self, workload: str) -> Optional[int]:
+        if self._effective_batch_max is None:
+            return None
+        return max(self._effective_batch_max, self._get_floor(workload))
 
     def _get_floor(self, workload: str) -> int:
         base = self._get_config_floor(workload)

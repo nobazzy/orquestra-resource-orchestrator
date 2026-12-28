@@ -125,3 +125,68 @@ def test_parameter_store_validates_bounds(tmp_path: Path):
     assert ok is False
     ok_prec, _ = store.apply_change("precision", "set", "int4", iteration=2)
     assert ok_prec is False
+
+
+def test_effective_batch_guard_caps_grad_accum_and_clamps_batch_min():
+    from brain.decision_parser import ParsedAction
+    from executor.effective_batch_guard import EffectiveBatchGuard
+
+    guard = EffectiveBatchGuard(
+        config={
+            "training": {
+                "initial_batch_size": 12,
+                "initial_grad_accum": 1,
+                "effective_batch_max": 12,
+                "grad_accum_max": 6,
+            }
+        }
+    )
+
+    # 1) Não infla grad_accum além do teto efetivo (12) nem duplica no mesmo ciclo
+    acts, skips = guard.normalize_actions(
+        current_batch=12,
+        current_grad=1,
+        actions=[
+            ParsedAction("batch_size", "decrease", 2, 0.9, "vram"),
+            ParsedAction("gradient_accumulation_steps", "increase", 2, 0.85, "compensate"),
+        ],
+        workload="unknown",
+    )
+    assert any("no teto" in s for s in skips)
+    # batch projeta para 10 → max_allowed_ga = 12 // 10 = 1 (grad_accum 1 já está no teto)
+    assert [(a.parameter, a.change, a.value) for a in acts] == [("batch_size", "decrease", 2)]
+
+    # 2) Quando batch vai para 6, permite subir grad_accum para 2 (6*2 = 12 <= 12)
+    acts2, skips2 = guard.normalize_actions(
+        current_batch=10,
+        current_grad=1,
+        actions=[
+            ParsedAction("batch_size", "decrease", 4, 0.9, "vram"),
+            ParsedAction("gradient_accumulation_steps", "increase", 4, 0.85, "compensate"),
+        ],
+        workload="unknown",
+    )
+    assert [(a.parameter, a.change, a.value) for a in acts2] == [
+        ("batch_size", "decrease", 4),
+        ("gradient_accumulation_steps", "increase", 1),
+    ]
+    assert not skips2
+
+    # 3) Clampa redução de batch para nunca gerar batch_size=0 e ignora quando já em 1
+    acts3, skips3 = guard.normalize_actions(
+        current_batch=2,
+        current_grad=6,
+        actions=[ParsedAction("batch_size", "decrease", 3, 0.9, "vram")],
+        workload="unknown",
+    )
+    assert [(a.parameter, a.change, a.value) for a in acts3] == [("batch_size", "decrease", 1)]
+    assert not skips3
+
+    acts4, skips4 = guard.normalize_actions(
+        current_batch=1,
+        current_grad=6,
+        actions=[ParsedAction("batch_size", "decrease", 1, 0.9, "vram")],
+        workload="unknown",
+    )
+    assert acts4 == []
+    assert any("mínimo" in s for s in skips4)

@@ -113,6 +113,16 @@ python scripts/practical_test.py --desktop-snapshot
 ```
 Veja resultados completos ao vivo na RTX 5060 Ti (incluindo observação passiva com The Witcher 3) em [docs/TESTE_PRATICO_FASE5.md](docs/TESTE_PRATICO_FASE5.md).
 
+### 6. Prova Extrema Simultânea (Treino + Jogo Real Aberto, 3 Repetições)
+```bash
+# Treino cooperando com ParameterStore + EffectiveBatchGuard limitado enquanto witcher3.exe roda na GPU
+python scripts/extreme_proof.py --steps 8 --initial-batch 6 --effective-batch-max 6 --grad-accum-max 3 --repetitions 3 --json-out extreme_results.json
+
+# Validação determinística sem GPU/jogo (CI)
+python scripts/extreme_proof.py --mock --orch-interval 0.04 --hot-path-cooldown 0.02 --cooldown 0.0
+```
+Veja os dados das 6 corridas alternadas (`ABBAAB`) com The Witcher 3 aberto em [docs/PROVA_EXTREMA_FASE6.md](docs/PROVA_EXTREMA_FASE6.md).
+
 ---
 
 ## 📂 Estrutura do Código
@@ -132,8 +142,8 @@ orquestra-resource-orchestrator/
 ├── observability/         # Métricas Prometheus e tracing v2
 ├── replay/                # Gravação de sessões e benchmark runner
 ├── runtime/               # AdaptiveLoopScheduler e OverheadMonitor
-├── scripts/               # Benchmark CUDA (benchmark_vram.py) e teste prático ao vivo (practical_test.py)
-├── docs/                  # Relatórios técnicos (BENCHMARK_FASE4.md e TESTE_PRATICO_FASE5.md)
+├── scripts/               # benchmark_vram.py, practical_test.py e extreme_proof.py
+├── docs/                  # Relatórios (BENCHMARK_FASE4.md, TESTE_PRATICO_FASE5.md, PROVA_EXTREMA_FASE6.md)
 └── tests/                 # Suíte pytest
 ```
 

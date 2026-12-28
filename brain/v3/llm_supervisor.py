@@ -22,8 +22,10 @@ O LLM recebe contexto MUITO mais rico:
 import json
 import logging
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Optional
+
+from brain.decision_parser import DecisionParser, clamp_actions
 
 logger = logging.getLogger(__name__)
 
@@ -105,6 +107,7 @@ class SupervisorResponse:
     review_in_cycles:     int
     should_apply:         bool
     latency_ms:           float
+    warnings:             list = field(default_factory=list)
 
 
 class LLMSupervisor:
@@ -186,7 +189,11 @@ class LLMSupervisor:
             self._last_call_cycle = current_cycle
             self._calls_total    += 1
 
-            parsed = self._parse_response(response.raw_text, latency)
+            parsed = self._parse_response(
+                response.raw_text,
+                latency,
+                current_state=context.current_state,
+            )
             logger.info(
                 f"LLM Supervisor consultado: ciclo={current_cycle} "
                 f"latency={latency:.0f}ms tokens={response.input_tokens}+{response.output_tokens} "
@@ -224,27 +231,41 @@ class LLMSupervisor:
         }
         return json.dumps(msg, indent=2, ensure_ascii=False)
 
-    def _parse_response(self, raw: str, latency_ms: float) -> SupervisorResponse:
-        import re
-        cleaned = re.sub(r"```(?:json)?", "", raw).replace("```", "").strip()
-        try:
-            data = json.loads(cleaned)
-        except json.JSONDecodeError:
-            match = re.search(r"\{.*\}", raw, re.DOTALL)
-            data  = json.loads(match.group()) if match else {}
+    def _parse_response(
+        self,
+        raw: str,
+        latency_ms: float,
+        current_state: Optional[dict] = None,
+    ) -> SupervisorResponse:
+        parser = DecisionParser()
+        data = parser._extract_json(raw)
+        decision = parser.parse(raw, current_state=current_state)
+        clamped_actions, clamp_warnings = clamp_actions(decision.actions, max_actions=2)
+        all_warnings = list(decision.warnings) + clamp_warnings
+        should_apply = decision.should_apply and bool(clamped_actions)
 
         return SupervisorResponse(
             raw=raw,
-            strategic_assessment=data.get("strategic_assessment", ""),
-            root_cause=data.get("root_cause", ""),
-            actions=data.get("actions", []),
-            policy_recommendation=data.get("policy_recommendation", ""),
-            strategy=data.get("strategy", ""),
-            risk_level=data.get("risk_level", "low"),
-            expected_impact=data.get("expected_impact", "balanced"),
+            strategic_assessment=str(data.get("strategic_assessment", "")),
+            root_cause=str(data.get("root_cause", "")),
+            actions=[
+                {
+                    "parameter": a.parameter,
+                    "change": a.change,
+                    "value": a.value,
+                    "confidence": a.confidence,
+                    "reason": a.reason,
+                }
+                for a in clamped_actions
+            ],
+            policy_recommendation=str(data.get("policy_recommendation", "")),
+            strategy=decision.strategy,
+            risk_level=decision.risk_level,
+            expected_impact=decision.expected_impact,
             review_in_cycles=int(data.get("review_in_cycles", 5)),
-            should_apply=bool(data.get("should_apply", False)),
+            should_apply=should_apply,
             latency_ms=round(latency_ms, 1),
+            warnings=all_warnings,
         )
 
     def get_stats(self) -> dict:

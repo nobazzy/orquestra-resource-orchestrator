@@ -51,7 +51,7 @@ class OrchestratorLoop:
         self._log = DecisionLog(history_file=lc.get("history_file","logs/decision_history.json"), history_depth=self._history_depth)
         self._feedback = FeedbackTracker(observation_cycles=2)
         self._store = ParameterStore(config_path=self._config_path, state_file="logs/parameter_state.json")
-        self._guard = SafetyGuard(); self._applier = Applier(store=self._store, guard=self._guard, dry_run=self._dry_run)
+        self._guard = SafetyGuard(); self._applier = Applier(store=self._store, guard=self._guard, dry_run=self._dry_run, audit_log=self._log)
         self._builder = PromptBuilder(); self._parser = DecisionParser()
         try: self._llm: Optional[BaseLLMClient] = build_llm_client(self._config_path)
         except Exception as e: logger.warning(f"LLM client nao inicializado: {e}"); self._llm = None
@@ -117,7 +117,7 @@ class OrchestratorLoop:
         record = self._log.record(state_payload, {"actions":[vars(a) for a in decision.actions],
             "strategy":decision.strategy,"risk_level":decision.risk_level,
             "expected_impact":decision.expected_impact,"should_apply":decision.should_apply})
-        apply_result = self._applier.apply(decision=decision, current_state=state_payload, history=history, iteration=iteration)
+        apply_result = self._applier.apply(decision=decision, current_state=state_payload, history=history, iteration=iteration, source="v2")
         self.stats.total_applied += len(apply_result.applied)
         self.stats.total_skipped += len(apply_result.skipped)
         self.stats.total_errors  += len(apply_result.errors)

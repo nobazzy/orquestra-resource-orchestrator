@@ -1,6 +1,6 @@
 """
 main.py
-Entrypoint com CLI (--engine v2|v4, padrão seguro v2), smoke test e simulação.
+Entrypoint com CLI (--engine v4|v2, padrão v4 protegido por SafetyGuard), smoke test e simulação.
 """
 import argparse
 import logging
@@ -42,8 +42,8 @@ def setup_logging(config_path="config.yaml"):
 
 def parse_args(argv=None):
     p = argparse.ArgumentParser(description="Orquestra — Autonomous GPU & RAM Resource Orchestrator")
-    p.add_argument("--engine",    choices=["v2", "v4"], default="v2",
-                   help="Motor de execução: v2 (padrão seguro com SafetyGuard) ou v4 (alvo em integração)")
+    p.add_argument("--engine",    choices=["v2", "v4"], default="v4",
+                   help="Motor de execução: v4 (padrão com SafetyGuard e auditoria) ou v2 (legado)")
     p.add_argument("--config",    default="config.yaml")
     p.add_argument("--dry-run",   action="store_true")
     p.add_argument("--simulate",  action="store_true")

@@ -9,9 +9,8 @@
 
 ---
 
-### 🟢 Status do Projeto (Fase 1 — Fundação)
-* **Motor alvo:** `v4` (`OrchestratorV4`, arquitetura de 4 camadas).
-* **Padrão seguro atual:** `main.py` usa `--engine v2` por padrão até que a Fase 3 conecte o `SafetyGuard` ao caminho de aplicação do `v4` (quando o `v4` passará a ser o padrão).
+### 🟢 Status do Projeto (Fase 3 — Policy Determinística e Safety Guard)
+* **Motor padrão:** `v4` (`OrchestratorV4`, arquitetura de 4 camadas), com todas as mutações passando obrigatoriamente por `SafetyGuard` + `Applier` + trilha de auditoria (`--engine v2` preservado como fallback).
 * **Ambiente alvo:** Windows nativo (suportando testes e CI multiplataforma Linux/Windows).
 
 ---
@@ -81,11 +80,11 @@ python main.py --snapshot   # leitura local GPU/RAM/processos/workload sem alter
 
 ### 2. Modo de Simulação (sem GPU real / sem chave de LLM)
 ```bash
-# Engine v2 (padrão seguro com SafetyGuard)
-python main.py --simulate --engine v2
+# Engine v4 (padrão: 4 camadas com SafetyGuard e auditoria)
+python main.py --simulate
 
-# Engine v4 (arquitetura alvo de 4 camadas em integração)
-python main.py --simulate --engine v4
+# Engine v2 (fallback legado)
+python main.py --simulate --engine v2
 ```
 
 ### 3. Servidor de Telemetria (WebSocket)
@@ -100,9 +99,9 @@ python main.py --websocket --ws-port 8765
 
 ```
 orquestra-resource-orchestrator/
-├── main.py                # CLI com --engine v2|v4 (padrão v2)
-├── loop.py                # Engine v2 (padrão atual com SafetyGuard)
-├── loop_v4.py             # Engine v4 alvo (4 camadas)
+├── main.py                # CLI com --engine v4|v2 (padrão v4)
+├── loop.py                # Engine v2 (fallback legado com SafetyGuard)
+├── loop_v4.py             # Engine v4 padrão (4 camadas + SafetyGuard + auditoria)
 ├── telemetry_server.py    # Servidor WebSocket para ingestão em tempo real
 ├── config.yaml            # Configuração padrão
 ├── pyproject.toml         # Empacotamento e configuração pytest

@@ -92,6 +92,7 @@ class DecisionLog:
         self._history_depth = history_depth
         self._db_file       = db_file
         self._records: List[DecisionRecord] = []
+        self._audit_events: List[dict] = []
         self._iteration = 0
         self._ensure_log_dir()
         self._init_sqlite()
@@ -100,9 +101,13 @@ class DecisionLog:
     # ── Setup ────────────────────────────────────────────────────
 
     def _ensure_log_dir(self) -> None:
-        os.makedirs(os.path.dirname(self._history_file), exist_ok=True)
+        hist_dir = os.path.dirname(self._history_file)
+        if hist_dir:
+            os.makedirs(hist_dir, exist_ok=True)
         if self._db_file:
-            os.makedirs(os.path.dirname(self._db_file), exist_ok=True)
+            db_dir = os.path.dirname(self._db_file)
+            if db_dir:
+                os.makedirs(db_dir, exist_ok=True)
 
     def _init_sqlite(self) -> None:
         if not self._db_file:
@@ -120,6 +125,23 @@ class DecisionLog:
                         should_apply INTEGER,
                         result TEXT,
                         payload_json TEXT
+                    )
+                """)
+                conn.execute("""
+                    CREATE TABLE IF NOT EXISTS audit_events (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        iteration INTEGER,
+                        timestamp REAL,
+                        source TEXT,
+                        strategy TEXT,
+                        dry_run INTEGER,
+                        guard_allowed INTEGER,
+                        applied_json TEXT,
+                        skipped_json TEXT,
+                        errors_json TEXT,
+                        rolled_back INTEGER,
+                        before_json TEXT,
+                        after_json TEXT
                     )
                 """)
                 conn.commit()
@@ -241,6 +263,97 @@ class DecisionLog:
 
     def count(self) -> int:
         return self._iteration
+
+    def record_audit_event(self, event: dict) -> None:
+        """Persiste um evento de auditoria de aplicação/bloqueio/rollback."""
+        entry = {
+            "iteration": int(event.get("iteration", 0)),
+            "timestamp": float(event.get("timestamp", time.time())),
+            "source": str(event.get("source", "orchestrator")),
+            "strategy": str(event.get("strategy", "")),
+            "dry_run": bool(event.get("dry_run", False)),
+            "guard_allowed": bool(event.get("guard_allowed", True)),
+            "applied": list(event.get("applied", [])),
+            "skipped": list(event.get("skipped", [])),
+            "errors": list(event.get("errors", [])),
+            "rolled_back": int(event.get("rolled_back", 0)),
+            "before": event.get("before", {}),
+            "after": event.get("after", {}),
+        }
+        self._audit_events.append(entry)
+        if not self._db_file:
+            return
+        try:
+            import sqlite3
+            conn = sqlite3.connect(self._db_file)
+            try:
+                conn.execute(
+                    """
+                    INSERT INTO audit_events
+                    (iteration, timestamp, source, strategy, dry_run, guard_allowed,
+                     applied_json, skipped_json, errors_json, rolled_back, before_json, after_json)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        entry["iteration"],
+                        entry["timestamp"],
+                        entry["source"],
+                        entry["strategy"],
+                        1 if entry["dry_run"] else 0,
+                        1 if entry["guard_allowed"] else 0,
+                        json.dumps(entry["applied"], default=str),
+                        json.dumps(entry["skipped"], default=str),
+                        json.dumps(entry["errors"], default=str),
+                        entry["rolled_back"],
+                        json.dumps(entry["before"], default=str),
+                        json.dumps(entry["after"], default=str),
+                    ),
+                )
+                conn.commit()
+            finally:
+                conn.close()
+        except Exception as e:
+            logger.error(f"Erro ao salvar audit_event no SQLite: {e}")
+
+    def get_audit_events(self, limit: int = 50) -> List[dict]:
+        """Retorna eventos de auditoria (SQLite se disponível, senão memória)."""
+        if not self._db_file or not os.path.exists(self._db_file):
+            return list(self._audit_events[-limit:])
+        try:
+            import sqlite3
+            conn = sqlite3.connect(self._db_file)
+            try:
+                rows = conn.execute(
+                    """
+                    SELECT iteration, timestamp, source, strategy, dry_run, guard_allowed,
+                           applied_json, skipped_json, errors_json, rolled_back, before_json, after_json
+                    FROM audit_events ORDER BY id DESC LIMIT ?
+                    """,
+                    (limit,),
+                ).fetchall()
+            finally:
+                conn.close()
+            events = []
+            for r in reversed(rows):
+                events.append(
+                    {
+                        "iteration": r[0],
+                        "timestamp": r[1],
+                        "source": r[2],
+                        "strategy": r[3],
+                        "dry_run": bool(r[4]),
+                        "guard_allowed": bool(r[5]),
+                        "applied": json.loads(r[6]),
+                        "skipped": json.loads(r[7]),
+                        "errors": json.loads(r[8]),
+                        "rolled_back": r[9],
+                        "before": json.loads(r[10]),
+                        "after": json.loads(r[11]),
+                    }
+                )
+            return events
+        except Exception:
+            return list(self._audit_events[-limit:])
 
     # ── Persistência ─────────────────────────────────────────────
 

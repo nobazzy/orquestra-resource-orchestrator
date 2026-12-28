@@ -1,25 +1,24 @@
 # 🎛️ Orquestra — Autonomous GPU & RAM Resource Orchestrator
 
-[![Python](https://img.shields.io/badge/Python-3.10%20%7C%203.11-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![Platform](https://img.shields.io/badge/Platform-Windows-0078D6?logo=windows&logoColor=white)](#)
-[![Status](https://img.shields.io/badge/Status-Stable%20%2F%20POC%20Frozen-blue)](#)
+[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux-0078D6)](#)
 [![WebSocket](https://img.shields.io/badge/Telemetry-WebSocket%208765-orange)](#)
-[![License](https://img.shields.io/badge/License-MIT-green.svg)](#)
+[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-> **Autonomous resource management system that dynamically balances VRAM, system RAM, and GPU workloads in real time using AI-driven telemetry analysis and safety guards.**
+> **Autonomous GPU & RAM resource orchestrator with deterministic safety guards and telemetry.**
 
 ---
 
-### 🟢 Status do Projeto
-* **Ambiente Alvo:** Windows
-* **Estado:** Estável / Desenvolvimento congelado (Proof of Concept 100% validado).
-* **Propósito:** Gerenciamento autônomo de hardware para múltiplos tipos de workload (jogos, render 3D, inferência e simulações).
+### 🟢 Status do Projeto (Fase 1 — Fundação)
+* **Motor alvo:** `v4` (`OrchestratorV4`, arquitetura de 4 camadas).
+* **Padrão seguro atual:** `main.py` usa `--engine v2` por padrão até que a Fase 3 conecte o `SafetyGuard` ao caminho de aplicação do `v4` (quando o `v4` passará a ser o padrão).
+* **Ambiente alvo:** Windows nativo (suportando testes e CI multiplataforma Linux/Windows).
 
 ---
 
 ## 📌 Visão Geral da Arquitetura
 
-O **Orquestra** recebe fluxos de telemetria em tempo real (via WebSocket ou sensores locais), identifica o padrão do workload ativo, consulta um cérebro de decisão baseado em LLM e aplica mudanças seguras de parâmetros por meio de um **Safety Guard** com rollback automático.
+O **Orquestra** coleta ou recebe telemetria de hardware (VRAM, RAM, temperatura, tempo de batch), classifica o workload ativo (`WorkloadDetector`), avalia decisões estratégicas e aplica alterações com proteção determinística do **Safety Guard** e rollback no `ParameterStore`.
 
 ```
             Workload Telemetry (VRAM, RAM, Temp, Batch Time)
@@ -29,18 +28,18 @@ O **Orquestra** recebe fluxos de telemetria em tempo real (via WebSocket ou sens
            (Gaming / Render 3D / Inference / Mining / Sim)
                                 │
                                 ▼
-                         LLM Brain Agent
+                   Brain (Heurísticas / Policy / LLM)
                                 │
                                 ▼
-                        DecisionParser
+                         DecisionParser
                                 │
                                 ▼
-                        SafetyGuard Engine
-                     (5 Hard Rules + Anti-Oscillation)
+                         SafetyGuard Engine
+                      (Hard Rules + Anti-Oscillation)
                                 │
                                 ▼
-                         ParameterStore
-                     (Application & Rollback)
+                     ParameterStore & Applier
+                      (Application & Rollback)
                                 │
                                 ▼
                  FeedbackTracker & Telemetry Log
@@ -60,61 +59,38 @@ O **Orquestra** recebe fluxos de telemetria em tempo real (via WebSocket ou sens
 
 ---
 
-## 🛠️ Guia de Execução
+## 🛠️ Instalação e Execução
 
-### 1. Instalação
 ```bash
-# Clone o repositório
 git clone https://github.com/nobazzy/orquestra-resource-orchestrator.git
-cd orquestra-resource-orchestrator/mem_orchestrator_v4/mem_orchestrator_v4
+cd orquestra-resource-orchestrator
 
-# Instale as dependências
-pip install -r requirements.txt
+python -m venv .venv
+# Windows PowerShell: .venv\Scripts\Activate.ps1
+# Linux/macOS:        source .venv/bin/activate
+
+pip install -e ".[dev]"
 ```
 
-### 2. Testes de Componentes
+### 1. Suíte de Testes (`pytest`) e Smoke Test
 ```bash
-# Valida todos os 11 componentes do sistema
+pytest -v
 python main.py --test
 ```
 
-### 3. Modo de Simulação
+### 2. Modo de Simulação (sem GPU real / sem chave de LLM)
 ```bash
-# Roda pipeline completo simulando estados de pressão de hardware
-python main.py --simulate
+# Engine v2 (padrão seguro com SafetyGuard)
+python main.py --simulate --engine v2
+
+# Engine v4 (arquitetura alvo de 4 camadas em integração)
+python main.py --simulate --engine v4
 ```
 
-### 4. Servidor de Telemetria (WebSocket)
-Para permitir que processos externos enviem métricas:
+### 3. Servidor de Telemetria (WebSocket)
 ```bash
 export OPENAI_API_KEY="sk-..."
 python main.py --websocket --ws-port 8765
-```
-
-### 5. Exemplo de Cliente para Envio de Métricas (Python)
-```python
-import asyncio
-import json
-import websockets
-
-async def send_telemetry():
-    uri = "ws://localhost:8765"
-    async with websockets.connect(uri) as ws:
-        payload = {
-            "source": "render_process",
-            "vram_percent": 87.5,
-            "gpu_util": 94.0,
-            "ram_percent": 60.0,
-            "batch_time": 0.024,
-            "throughput": 42.0,
-            "temperature_c": 74.0,
-            "offload_active": False,
-        }
-        await ws.send(json.dumps(payload))
-        response = await ws.recv()
-        print("Resposta do Orquestrador:", response)
-
-asyncio.run(send_telemetry())
 ```
 
 ---
@@ -122,15 +98,24 @@ asyncio.run(send_telemetry())
 ## 📂 Estrutura do Código
 
 ```
-mem_orchestrator_v4/
-├── monitor/          # Monitoramento de VRAM, RAM, temperatura e tipo de workload
-├── brain/            # Integração LLM agnóstica (OpenAI, Claude, Groq) e prompts
-├── executor/         # Safety Guard, parameter store e aplicação de políticas
-├── history/          # Logs de decisão e tracker de feedback
-└── telemetry_server  # Servidor WebSocket para ingestão em tempo real
+orquestra-resource-orchestrator/
+├── main.py                # CLI com --engine v2|v4 (padrão v2)
+├── loop.py                # Engine v2 (padrão atual com SafetyGuard)
+├── loop_v4.py             # Engine v4 alvo (4 camadas)
+├── telemetry_server.py    # Servidor WebSocket para ingestão em tempo real
+├── config.yaml            # Configuração padrão
+├── pyproject.toml         # Empacotamento e configuração pytest
+├── monitor/               # GPU, RAM, StateCollector e WorkloadDetector
+├── brain/                 # Parser, LLM client, módulos v3 (usados pelo v4) e v4
+├── executor/              # SafetyGuard, ParameterStore, Applier, EffectiveBatchGuard
+├── history/               # DecisionLog (JSON/SQLite) e FeedbackTracker
+├── observability/         # Métricas Prometheus e tracing v2
+├── replay/                # Gravação de sessões e benchmark runner
+├── runtime/               # AdaptiveLoopScheduler e OverheadMonitor
+└── tests/                 # Suíte pytest
 ```
 
 ---
 
 ## 📜 Licença
-Distribuído sob a licença MIT.
+Distribuído sob a licença MIT — veja [LICENSE](LICENSE) (`Alexsandro Vasconcelos`).

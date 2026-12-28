@@ -47,6 +47,7 @@ def parse_args(argv=None):
     p.add_argument("--config",    default="config.yaml")
     p.add_argument("--dry-run",   action="store_true")
     p.add_argument("--simulate",  action="store_true")
+    p.add_argument("--snapshot",  action="store_true", help="coleta telemetria local (GPU/RAM/processos/workload) sem aplicar ações")
     p.add_argument("--test",      action="store_true")
     p.add_argument("--websocket", action="store_true", help="inicia servidor WebSocket de telemetria")
     p.add_argument("--ws-port",   type=int, default=8765)
@@ -108,9 +109,10 @@ def _t_feedback(_):
 def _t_collector(cfg):
     from monitor.state_collector import StateCollector
     c = StateCollector(config_path=cfg)
-    c.update_training_metrics(1.0, 20.0)
+    c.collect()
     s = c.collect()
     assert hasattr(s, "temperature_c") and hasattr(s, "workload_name")
+    assert hasattr(s, "processes") and s.collector_overhead_ms >= 0.0
     c.shutdown()
 
 
@@ -210,6 +212,44 @@ SIMULATED_STATES = [
 ]
 
 
+def run_local_snapshot(config_path: str) -> None:
+    import json
+    import time
+    from monitor.state_collector import StateCollector
+
+    collector = StateCollector(config_path=config_path)
+    try:
+        collector.collect()  # warmup: CPU delta + janela >= 2 amostras
+        time.sleep(0.05)
+        state = collector.collect()
+        report = {
+            "summary": state.summary(),
+            "gpu": {
+                "available": state.gpu_available,
+                "vram_used_gb": state.vram_used_gb,
+                "vram_total_gb": state.vram_total_gb,
+                "vram_percent": state.vram_percent,
+                "gpu_util": state.gpu_util,
+                "temperature_c": state.temperature_c,
+            },
+            "ram": {
+                "used_gb": state.ram_used_gb,
+                "total_gb": state.ram_total_gb,
+                "percent": state.ram_percent,
+            },
+            "workload": {
+                "name": state.workload_name,
+                "confidence": round(state.workload_confidence, 2),
+            },
+            "dominant_process": state.dominant_process,
+            "processes": state.processes,
+            "collector_overhead": collector.overhead_stats(),
+        }
+        print(json.dumps(report, indent=2, ensure_ascii=False))
+    finally:
+        collector.shutdown()
+
+
 def build_engine(engine: str, config_path: str, dry_run: bool):
     if engine == "v4":
         from loop_v4 import OrchestratorV4
@@ -229,6 +269,10 @@ def main(argv=None):
 
     if args.test:
         sys.exit(0 if run_smoke_test(config_path) else 1)
+
+    if args.snapshot:
+        run_local_snapshot(config_path)
+        return
 
     if args.simulate:
         print(f"Modo: SIMULADO (engine={args.engine})\n")

@@ -4,7 +4,7 @@
 # Core
 psutil>=5.9.0
 PyYAML>=6.0
-pynvml>=11.5.0          # GPU metrics (requer driver NVIDIA)
+nvidia-ml-py>=12.535.0   # GPU metrics + NVML per-process (replaces deprecated pynvml)
 
 # WebSocket server
 websockets>=12.0

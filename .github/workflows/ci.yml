@@ -30,8 +30,10 @@ jobs:
       - name: Run pytest suite
         run: pytest -v
 
-      - name: Run component smoke tests
-        run: python main.py --test
+      - name: Run component smoke tests and local snapshot
+        run: |
+          python main.py --test
+          python main.py --snapshot
 
       - name: Run simulated v2 and v4 pipelines
         run: |

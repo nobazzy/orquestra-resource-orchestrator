@@ -72,10 +72,11 @@ python -m venv .venv
 pip install -e ".[dev]"
 ```
 
-### 1. Suíte de Testes (`pytest`) e Smoke Test
+### 1. Suíte de Testes (`pytest`), Smoke Test e Snapshot Local
 ```bash
 pytest -v
 python main.py --test
+python main.py --snapshot   # leitura local GPU/RAM/processos/workload sem alterar parâmetros
 ```
 
 ### 2. Modo de Simulação (sem GPU real / sem chave de LLM)
@@ -105,7 +106,7 @@ orquestra-resource-orchestrator/
 ├── telemetry_server.py    # Servidor WebSocket para ingestão em tempo real
 ├── config.yaml            # Configuração padrão
 ├── pyproject.toml         # Empacotamento e configuração pytest
-├── monitor/               # GPU, RAM, StateCollector e WorkloadDetector
+├── monitor/               # GPU (NVML), RAM, processos Windows (NVML+PDH) e WorkloadDetector
 ├── brain/                 # Parser, LLM client, módulos v3 (usados pelo v4) e v4
 ├── executor/              # SafetyGuard, ParameterStore, Applier, EffectiveBatchGuard
 ├── history/               # DecisionLog (JSON/SQLite) e FeedbackTracker

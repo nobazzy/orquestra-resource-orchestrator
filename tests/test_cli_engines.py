@@ -39,3 +39,17 @@ def test_simulated_v2_and_v4_engines_run_cleanly(tmp_path: Path, monkeypatch):
     results = v4.run_simulated(cli_main.SIMULATED_STATES, print_output=False)
     assert len(results) == len(cli_main.SIMULATED_STATES)
     assert v4.stats.iteration == len(cli_main.SIMULATED_STATES)
+
+
+def test_cli_snapshot_prints_local_telemetry_without_applying(capsys):
+    import json
+    from pathlib import Path
+
+    args = cli_main.parse_args(["--snapshot"])
+    assert args.snapshot is True
+
+    cfg = Path(__file__).resolve().parent.parent / "config.yaml"
+    cli_main.run_local_snapshot(str(cfg))
+    out = json.loads(capsys.readouterr().out)
+    assert "gpu" in out and "ram" in out and "processes" in out
+    assert out["collector_overhead"]["samples"] == 2

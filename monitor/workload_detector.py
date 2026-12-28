@@ -23,6 +23,8 @@ from collections import deque
 from dataclasses import dataclass
 from typing import Deque
 
+from monitor.process_collector import BROWSER_UI_PROCESSES, DESKTOP_SHELL_PROCESSES
+
 logger = logging.getLogger(__name__)
 
 # ── Perfil de workload ────────────────────────────────────────
@@ -157,6 +159,9 @@ class WorkloadDetector:
 
     def _classify(self) -> tuple[str, float]:
         samples = list(self._window)
+        if any(s.get("local_passive") for s in samples) and "batch_time" not in samples[-1]:
+            return self._classify_local_process(samples)
+
         n = len(samples)
 
         avg_gpu    = sum(s.get("gpu_util", 0)       for s in samples) / n
@@ -218,6 +223,51 @@ class WorkloadDetector:
             return "unknown", confidence
 
         return best, min(confidence, 1.0)
+
+    @staticmethod
+    def _classify_local_process(samples: list) -> tuple[str, float]:
+        """Classifica workload a partir de telemetria local de GPU/processos sem cliente externo."""
+        n = len(samples)
+        avg_gpu = sum(s.get("gpu_util", 0) for s in samples) / n
+        avg_vram = sum(s.get("vram_percent", 0) for s in samples) / n
+        avg_ram = sum(s.get("ram_percent", 0) for s in samples) / n
+        offload = any(s.get("offload_active", False) for s in samples)
+        dom = samples[-1].get("dominant_process")
+
+        if not dom:
+            return ("idle", 0.90) if avg_gpu < 20 else ("unknown", 0.35)
+
+        name = str(dom.get("name", "")).lower()
+        kind = str(dom.get("kind", ""))
+        proc_vram = float(dom.get("vram_mb", 0.0))
+
+        if (name in DESKTOP_SHELL_PROCESSES or name in BROWSER_UI_PROCESSES) and avg_gpu < 25:
+            return ("idle", 0.85)
+
+        if any(k in name for k in ("blender", "maya", "cinema", "houdini", "unreal", "unity", "octane", "cycles", "resolve", "premiere")):
+            return ("render_3d", 0.85 if (avg_gpu >= 25 or proc_vram >= 300) else 0.70)
+
+        if any(k in name for k in ("xmrig", "t-rex", "lolminer", "nbminer", "gminer", "phoenixminer")):
+            return ("mining", 0.90)
+
+        is_ai_compute = (
+            kind == "compute"
+            or any(k in name for k in ("ollama", "llama", "vllm", "comfyui", "kobold"))
+            or ("python" in name and "compute" in kind and (proc_vram >= 128 or avg_gpu >= 15))
+        )
+        if is_ai_compute:
+            if offload and avg_ram > 65:
+                return ("scientific", 0.78)
+            return ("inference", 0.85 if (proc_vram >= 256 or avg_gpu >= 20) else 0.72)
+
+        if name not in DESKTOP_SHELL_PROCESSES and name not in BROWSER_UI_PROCESSES:
+            if avg_gpu >= 30 or proc_vram >= 400:
+                return ("gaming", 0.75 if avg_gpu >= 35 else 0.65)
+
+        if avg_gpu < 20 and avg_vram < 50:
+            return ("idle", 0.80)
+
+        return ("unknown", 0.35)
 
     @staticmethod
     def _variance(values: list) -> float:

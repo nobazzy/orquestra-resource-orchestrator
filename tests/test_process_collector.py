@@ -105,7 +105,7 @@ def test_process_collector_prefers_nvml_vram_when_available_and_handles_access_d
         collector.shutdown()
 
 
-def test_state_collector_feeds_workload_detector_without_external_client(tmp_path: Path):
+def test_state_collector_feeds_workload_detector_without_external_client(tmp_path: Path, monkeypatch):
     cfg = Path(__file__).resolve().parent.parent / "config.yaml"
     fake_proc = ProcessTelemetry(
         pid=4242,
@@ -131,6 +131,19 @@ def test_state_collector_feeds_workload_detector_without_external_client(tmp_pat
         config_path=str(cfg),
         collect_processes=True,
         process_collector=StubProcessCollector(),
+    )
+    # Isola leitura de RAM do host para o teste determinístico independente da carga atual do desktop
+    monkeypatch.setattr(
+        collector._ram,
+        "read",
+        lambda: SimpleNamespace(
+            total_gb=16.0,
+            used_gb=8.0,
+            available_gb=8.0,
+            percent=50.0,
+            swap_used_gb=0.0,
+            swap_percent=0.0,
+        ),
     )
     try:
         collector.collect()

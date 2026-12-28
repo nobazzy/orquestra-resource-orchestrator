@@ -103,6 +103,16 @@ python scripts/benchmark_vram.py --mock --scenario all
 ```
 Veja condições completas e resultados medidos na RTX 5060 Ti em [docs/BENCHMARK_FASE4.md](docs/BENCHMARK_FASE4.md).
 
+### 5. Teste Prático Real (Treino Cooperativo + Desktop Snapshot)
+```bash
+# Treino PyTorch cooperando ao vivo com ParameterStore + OrchestratorV4 + pressão CUDA concorrente
+python scripts/practical_test.py --steps 18 --competitor-max-mb 4608 --json-out practical_real.json
+
+# Observação passiva de jogo/render aberto no desktop (somente leitura)
+python scripts/practical_test.py --desktop-snapshot
+```
+Veja resultados completos ao vivo na RTX 5060 Ti (incluindo observação passiva com The Witcher 3) em [docs/TESTE_PRATICO_FASE5.md](docs/TESTE_PRATICO_FASE5.md).
+
 ---
 
 ## 📂 Estrutura do Código
@@ -122,8 +132,8 @@ orquestra-resource-orchestrator/
 ├── observability/         # Métricas Prometheus e tracing v2
 ├── replay/                # Gravação de sessões e benchmark runner
 ├── runtime/               # AdaptiveLoopScheduler e OverheadMonitor
-├── scripts/               # Benchmark CUDA reproduzível (benchmark_vram.py)
-├── docs/                  # Relatório técnico de benchmark (BENCHMARK_FASE4.md)
+├── scripts/               # Benchmark CUDA (benchmark_vram.py) e teste prático ao vivo (practical_test.py)
+├── docs/                  # Relatórios técnicos (BENCHMARK_FASE4.md e TESTE_PRATICO_FASE5.md)
 └── tests/                 # Suíte pytest
 ```
 

@@ -9,6 +9,7 @@ mudanças sem passar pelo store primeiro.
 import json
 import logging
 import os
+import tempfile
 import time
 from dataclasses import dataclass, asdict, field
 from typing import Optional
@@ -218,8 +219,28 @@ class ParameterStore:
         if state_dir:
             os.makedirs(state_dir, exist_ok=True)
         try:
-            with open(self._state_file, "w", encoding="utf-8") as f:
-                json.dump(self._current.to_dict(), f, indent=2)
+            fd, tmp_path = tempfile.mkstemp(
+                prefix=".param_state_",
+                suffix=".tmp",
+                dir=state_dir or ".",
+            )
+            try:
+                with os.fdopen(fd, "w", encoding="utf-8") as f:
+                    json.dump(self._current.to_dict(), f, indent=2)
+                    f.flush()
+                    os.fsync(f.fileno())
+                for attempt in range(5):
+                    try:
+                        os.replace(tmp_path, self._state_file)
+                        break
+                    except PermissionError:
+                        if attempt == 4:
+                            raise
+                        time.sleep(0.005)
+            except Exception:
+                if os.path.exists(tmp_path):
+                    os.unlink(tmp_path)
+                raise
         except Exception as e:
             logger.error(f"Erro ao persistir estado: {e}")
 

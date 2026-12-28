@@ -93,6 +93,16 @@ export OPENAI_API_KEY="sk-..."
 python main.py --websocket --ws-port 8765
 ```
 
+### 4. Benchmark Reproduzível CUDA (`v4` vs. Baseline)
+```bash
+# Reproduz benchmark real com PyTorch CUDA (requer torch instalado)
+python scripts/benchmark_vram.py --scenario all --json-out bench_results.json
+
+# Validação determinística sem GPU/PyTorch
+python scripts/benchmark_vram.py --mock --scenario all
+```
+Veja condições completas e resultados medidos na RTX 5060 Ti em [docs/BENCHMARK_FASE4.md](docs/BENCHMARK_FASE4.md).
+
 ---
 
 ## 📂 Estrutura do Código
@@ -112,6 +122,8 @@ orquestra-resource-orchestrator/
 ├── observability/         # Métricas Prometheus e tracing v2
 ├── replay/                # Gravação de sessões e benchmark runner
 ├── runtime/               # AdaptiveLoopScheduler e OverheadMonitor
+├── scripts/               # Benchmark CUDA reproduzível (benchmark_vram.py)
+├── docs/                  # Relatório técnico de benchmark (BENCHMARK_FASE4.md)
 └── tests/                 # Suíte pytest
 ```
 

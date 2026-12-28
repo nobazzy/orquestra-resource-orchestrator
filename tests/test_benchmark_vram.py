@@ -115,3 +115,62 @@ def test_benchmark_mock_steady_state_reports_overhead(tmp_path):
     assert row["with_orquestra_v4"]["status"] == "ok"
     assert row["with_orquestra_v4"]["steps_completed"] == 6
     assert row["with_orquestra_v4"]["collector_avg_ms"] > 0.0
+
+
+def test_main_returns_nonzero_when_scenario_fails_without_cuda(monkeypatch, tmp_path):
+    def fake_run(spec, mode, worker_python, mock=False, hot_path_cooldown_s=0.0, hot_path_min_delta=0.0):
+        return bv.RunSummary(
+            scenario=spec.name,
+            mode=mode,
+            status="error",
+            steps_target=spec.steps,
+            steps_completed=0,
+            oom_events=0,
+            total_samples=0,
+            total_time_s=0.0,
+            gpu_time_s=0.0,
+            mean_step_ms=0.0,
+            p95_step_ms=0.0,
+            throughput_samples_s=0.0,
+            peak_device_vram_mb=0.0,
+            peak_device_vram_percent=0.0,
+            peak_worker_alloc_mb=0.0,
+            peak_temp_c=0.0,
+            final_batch_size=spec.initial_batch,
+            final_grad_accum=spec.initial_grad_accum,
+            guard_actions_applied=0,
+            guard_actions_skipped=0,
+            collector_avg_ms=0.0,
+            orch_overhead_total_ms=0.0,
+            audit_events_count=0,
+            error_message="CUDA não disponível no worker Python",
+        )
+
+    monkeypatch.setattr(bv, "run_single_mode", fake_run)
+    out = tmp_path / "err.json"
+    rc = bv.main(["--scenario", "steady_state", "--steps", "1", "--json-out", str(out)])
+    assert rc == 1
+    assert out.exists()
+
+
+def test_report_has_runtime_error_distinguishes_expected_oom():
+    assert not bv.report_has_runtime_error(
+        {
+            "comparisons": [
+                {
+                    "without_orquestra": {"status": "oom_error"},
+                    "with_orquestra_v4": {"status": "ok"},
+                }
+            ]
+        }
+    )
+    assert bv.report_has_runtime_error(
+        {
+            "comparisons": [
+                {
+                    "without_orquestra": {"status": "error"},
+                    "with_orquestra_v4": {"status": "error"},
+                }
+            ]
+        }
+    )

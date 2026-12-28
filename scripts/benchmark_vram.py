@@ -938,8 +938,21 @@ def _print_report_table(report: Dict[str, Any]) -> None:
         d = row["deltas"]
         print(f"\n=== {row['scenario']} ===")
         print(f"  baseline : status={b['status']} steps={b['steps_completed']}/{b['steps_target']} oom={b['oom_events']} time={b['total_time_s']}s mean={b['mean_step_ms']}ms p95={b['p95_step_ms']}ms thr={b['throughput_samples_s']}/s peak_worker={b['peak_worker_alloc_mb']}MB peak_dev={b['peak_device_vram_mb']}MB")
+        if b.get("status") == "error" and b.get("error_message"):
+            print(f"    error  : {b['error_message']}")
         print(f"  orquestra: status={o['status']} steps={o['steps_completed']}/{o['steps_target']} oom={o['oom_events']} time={o['total_time_s']}s mean={o['mean_step_ms']}ms p95={o['p95_step_ms']}ms thr={o['throughput_samples_s']}/s peak_worker={o['peak_worker_alloc_mb']}MB peak_dev={o['peak_device_vram_mb']}MB actions={o['guard_actions_applied']} collector_avg={o['collector_avg_ms']}ms audit={o['audit_events_count']}")
+        if o.get("status") == "error" and o.get("error_message"):
+            print(f"    error  : {o['error_message']}")
         print(f"  deltas   : oom_avoided={d['oom_avoided']} time_delta={d['total_time_delta_pct']}% thr_delta={d['throughput_delta_pct']}% worker_vram_delta={d['peak_worker_vram_delta_mb']}MB")
+
+
+def report_has_runtime_error(report: Dict[str, Any]) -> bool:
+    """Retorna True se algum modo falhou por erro de infraestrutura/CUDA (status == 'error')."""
+    for row in report.get("comparisons", []):
+        for mode in ("without_orquestra", "with_orquestra_v4"):
+            if row.get(mode, {}).get("status") == "error":
+                return True
+    return False
 
 
 def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
@@ -1001,7 +1014,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         out_path = Path(args.json_out)
         out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
-    return 0
+    return 1 if report_has_runtime_error(report) else 0
 
 
 if __name__ == "__main__":
